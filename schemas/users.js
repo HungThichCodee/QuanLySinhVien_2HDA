@@ -36,8 +36,8 @@ const userSchema = new mongoose.Schema(
     },
 
     role: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "role",
+      type: String,
+      enum: ['ADMIN', 'TEACHER', 'STUDENT'],
       required: true
     },
 

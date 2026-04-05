@@ -3,10 +3,10 @@ var router = express.Router();
 let { validatedResult, CreateUserValidator, ModifyUserValidator } = require("../utils/validator")
 let userModel = require("../schemas/users");
 let userController = require("../controllers/users");
-const { checkLogin,checkRole } = require("../utils/authHandler");
+const { checkLogin, checkRole } = require("../utils/authHandler");
 
 
-router.get("/", checkLogin,checkRole("ADMIN","MODERATOR"), async function (req, res, next) {
+router.get("/", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
   let users = await userModel
     .find({ isDeleted: false })
   res.send(users);
@@ -27,11 +27,11 @@ router.get("/:id", async function (req, res, next) {
   }
 });
 
-router.post("/", CreateUserValidator, validatedResult, async function (req, res, next) {
+router.post("/", checkLogin, checkRole("ADMIN"), CreateUserValidator, validatedResult, async function (req, res, next) {
   try {
     let newUser = await userController.CreateAnUser(
       req.body.username, req.body.password, req.body.email,
-      req.body.role, req.body.fullname, req.body.avatarUrl
+      req.body.role, null, req.body.fullname, req.body.avatarUrl
     )
     res.send(newUser);
   } catch (err) {
@@ -39,22 +39,20 @@ router.post("/", CreateUserValidator, validatedResult, async function (req, res,
   }
 });
 
-router.put("/:id", ModifyUserValidator, validatedResult, async function (req, res, next) {
+router.put("/:id", checkLogin, checkRole("ADMIN"), ModifyUserValidator, validatedResult, async function (req, res, next) {
   try {
     let id = req.params.id;
     let updatedItem = await userModel.findByIdAndUpdate(id, req.body, { new: true });
 
     if (!updatedItem) return res.status(404).send({ message: "id not found" });
 
-    let populated = await userModel
-      .findById(updatedItem._id)
-    res.send(populated);
+    res.send(updatedItem);
   } catch (err) {
     res.status(400).send({ message: err.message });
   }
 });
 
-router.delete("/:id", async function (req, res, next) {
+router.delete("/:id", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
   try {
     let id = req.params.id;
     let updatedItem = await userModel.findByIdAndUpdate(

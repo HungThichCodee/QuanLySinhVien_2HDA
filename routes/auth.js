@@ -8,24 +8,29 @@ const { checkLogin } = require('../utils/authHandler')
 let crypto = require('crypto')
 let { sendMail } = require('../utils/mailHandler')
 let mongoose = require('mongoose')
-let cartModel = require('../schemas/carts')
+let studentModel = require('../schemas/students')
 
 router.post('/register', RegisterValidator, validatedResult, async function (req, res, next) {
     let session = await mongoose.startSession();
     session.startTransaction()
     try {
-        let { username, password, email } = req.body;
+        let { username, password, email, fullName, studentCode, classId } = req.body;
         let newUser = await userController.CreateAnUser(
-            username, password, email, '69b2763ce64fe93ca6985b56'
+            username, password, email, 'STUDENT', session,
+            fullName
         )
-        let newCart = new cartModel({
-            user: newUser._id
+        let newStudent = new studentModel({
+            user: newUser._id,
+            studentCode: studentCode || username,
+            fullName: fullName || username,
+            email: email,
+            class: classId
         })
-        await newCart.save({ session });
-        await newCart.populate('user');
+        await newStudent.save({ session });
+        await newStudent.populate('user');
         await session.commitTransaction()
         session.endSession()
-        res.send(newCart)
+        res.send(newStudent)
     } catch (error) {
         await session.abortTransaction()
         session.endSession()

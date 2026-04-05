@@ -12,6 +12,7 @@ router.post('/', checkLogin, uploadImage.single('file'), async function (req, re
         res.status(404).send({
             message: 'user khong ton tai'
         })
+        return;
     }
     let message = {};
     if (req.file) {
@@ -27,6 +28,13 @@ router.post('/', checkLogin, uploadImage.single('file'), async function (req, re
         messageContent: message
     })
     await newMess.save();
+    let io = global._io;
+    if (io) {
+        io.to('notification_' + user02.toString()).emit('new_message', {
+            from: user01,
+            message: newMess
+        })
+    }
     res.send(newMess)
 })
 router.get('/:userid', checkLogin, async function (req, res, next) {
@@ -37,6 +45,7 @@ router.get('/:userid', checkLogin, async function (req, res, next) {
         res.status(404).send({
             message: 'user khong ton tai'
         })
+        return;
     }
     let messages = await messageSchema.find({
         $or: [{

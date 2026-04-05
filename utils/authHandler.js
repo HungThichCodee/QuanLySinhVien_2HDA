@@ -10,6 +10,7 @@ module.exports = {
                 token = req.headers.authorization;
                 if (!token || !token.startsWith('Bearer')) {
                     res.status(404).send("ban chua dang nhap")
+                    return;
                 }
                 token = token.split(" ")[1];
             }
@@ -31,7 +32,7 @@ module.exports = {
     },
     checkRole: function (...requiredRole) {
         return function (req, res, next) {
-            let currentRole = req.user.role.name;
+            let currentRole = req.user.role;
             if (requiredRole.includes(currentRole)) {
                 next();
             } else {
