@@ -1,0 +1,885 @@
+================================================================================
+   POSTMAN TEST CHECKLIST — QuanLySinhVien_2HDA
+   Cover 100% Endpoints (76 APIs)
+================================================================================
+Base URL: http://localhost:3000/api/v1
+Content-Type: application/json (trừ Upload dùng form-data)
+Authorization: Bearer {{TOKEN}} (lấy từ API Login)
+================================================================================
+
+HƯỚNG DẪN SỬ DỤNG:
+  1. Chạy Backend: npm start (port 3000)
+  2. Import file này vào Postman theo thứ tự
+  3. Thay {{ID}} bằng _id thực tế trả về từ response
+  4. Thay {{TOKEN}} bằng token trả về từ Login
+  5. Test theo đúng THỨ TỰ dưới đây (vì có phụ thuộc dữ liệu)
+================================================================================
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  BƯỚC 0: ĐĂNG NHẬP ADMIN (BẮT BUỘC LÀM ĐẦU TIÊN)                        ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+[ ] 0.1 — Đăng nhập Admin
+    Method : POST
+    URL    : {{BASE_URL}}/auth/login
+    Headers: Content-Type: application/json
+    Body   :
+    {
+      "username": "admin",
+      "password": "Admin@123"
+    }
+    Expect : 200 — Trả về chuỗi token (string)
+    Action : Copy token → Lưu vào biến {{TOKEN}}
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  NHÓM 1: AUTH — Xác thực & Tài khoản (7 APIs)                             ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+[ ] 1.1 — Đăng ký tài khoản sinh viên
+    Method : POST
+    URL    : {{BASE_URL}}/auth/register
+    Headers: Content-Type: application/json
+    Body   :
+    {
+      "username": "sinhvien01",
+      "password": "SinhVien@123",
+      "email": "sv01@test.com",
+      "fullName": "Nguyen Van A",
+      "studentCode": "SV001",
+      "classId": "{{CLASS_ID}}"
+    }
+    Expect : 200 — Trả về object Student có populate user
+
+[ ] 1.2 — Đăng nhập
+    Method : POST
+    URL    : {{BASE_URL}}/auth/login
+    Headers: Content-Type: application/json
+    Body   :
+    {
+      "username": "sinhvien01",
+      "password": "SinhVien@123"
+    }
+    Expect : 200 — Trả về chuỗi token
+    Action : Lưu token vào {{STUDENT_TOKEN}}
+
+[ ] 1.3 — Lấy thông tin user đang đăng nhập
+    Method : GET
+    URL    : {{BASE_URL}}/auth/me
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Trả về object User (id, username, role, fullName)
+
+[ ] 1.4 — Đổi mật khẩu
+    Method : POST
+    URL    : {{BASE_URL}}/auth/changepassword
+    Headers: Authorization: Bearer {{STUDENT_TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "oldpassword": "SinhVien@123",
+      "newpassword": "SinhVien@456"
+    }
+    Expect : 200 — "doi pass thanh cong"
+
+[ ] 1.5 — Quên mật khẩu (gửi email)
+    Method : POST
+    URL    : {{BASE_URL}}/auth/forgotpassword
+    Headers: Content-Type: application/json
+    Body   :
+    {
+      "email": "sv01@test.com"
+    }
+    Expect : 200 — "check mail de cap nhat passs"
+
+[ ] 1.6 — Reset mật khẩu bằng token
+    Method : POST
+    URL    : {{BASE_URL}}/auth/resetpassword/{{RESET_TOKEN}}
+    Headers: Content-Type: application/json
+    Body   :
+    {
+      "password": "SinhVien@789"
+    }
+    Expect : 200 — "cap nhat thanh cong"
+    Note   : {{RESET_TOKEN}} lấy từ DB hoặc email
+
+[ ] 1.7 — Đăng xuất
+    Method : POST
+    URL    : {{BASE_URL}}/auth/logout
+    Headers: Authorization: Bearer {{STUDENT_TOKEN}}
+    Body   : (không có)
+    Expect : 200 — "logout thanh cong"
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  NHÓM 2: USERS — Quản lý tài khoản (5 APIs) — Role: ADMIN                ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+[ ] 2.1 — Lấy danh sách Users
+    Method : GET
+    URL    : {{BASE_URL}}/users
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Mảng Users[]
+
+[ ] 2.2 — Lấy User theo ID
+    Method : GET
+    URL    : {{BASE_URL}}/users/{{USER_ID}}
+    Headers: (không bắt buộc token)
+    Body   : (không có)
+    Expect : 200 — Mảng [User]
+
+[ ] 2.3 — Tạo User mới
+    Method : POST
+    URL    : {{BASE_URL}}/users
+    Headers: Authorization: Bearer {{TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "username": "testuser01",
+      "password": "Test@12345",
+      "email": "testuser01@test.com",
+      "role": "TEACHER",
+      "fullname": "Tran Van B"
+    }
+    Expect : 200 — Object User mới
+    Action : Lưu _id → {{USER_ID_NEW}}
+
+[ ] 2.4 — Cập nhật User
+    Method : PUT
+    URL    : {{BASE_URL}}/users/{{USER_ID_NEW}}
+    Headers: Authorization: Bearer {{TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "fullName": "Tran Van B Updated"
+    }
+    Expect : 200 — Object User đã cập nhật
+
+[ ] 2.5 — Xóa User (soft-delete, cascade Teacher/Student)
+    Method : DELETE
+    URL    : {{BASE_URL}}/users/{{USER_ID_NEW}}
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Object User có isDeleted: true
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  NHÓM 3: DEPARTMENTS — Quản lý Khoa (5 APIs) — Role: ADMIN               ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+[ ] 3.1 — Lấy danh sách Khoa
+    Method : GET
+    URL    : {{BASE_URL}}/departments
+    Body   : (không có)
+    Expect : 200 — Mảng Departments[]
+
+[ ] 3.2 — Lấy Khoa theo ID
+    Method : GET
+    URL    : {{BASE_URL}}/departments/{{DEPT_ID}}
+    Body   : (không có)
+    Expect : 200 — Object Department
+
+[ ] 3.3 — Tạo Khoa mới
+    Method : POST
+    URL    : {{BASE_URL}}/departments
+    Headers: Authorization: Bearer {{TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "name": "Khoa Cong Nghe Thong Tin",
+      "description": "Khoa CNTT"
+    }
+    Expect : 200 — Object Department mới
+    Action : Lưu _id → {{DEPT_ID}}
+
+[ ] 3.4 — Cập nhật Khoa
+    Method : PUT
+    URL    : {{BASE_URL}}/departments/{{DEPT_ID}}
+    Headers: Authorization: Bearer {{TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "name": "Khoa CNTT Updated",
+      "description": "Mo ta moi"
+    }
+    Expect : 200 — Object Department đã cập nhật
+
+[ ] 3.5 — Xóa Khoa (cascade Class, Teacher, Student)
+    Method : DELETE
+    URL    : {{BASE_URL}}/departments/{{DEPT_ID}}
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Object Department có isDeleted: true
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  NHÓM 4: CLASSES — Quản lý Lớp (5 APIs) — Role: ADMIN                    ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+[ ] 4.1 — Lấy danh sách Lớp
+    Method : GET
+    URL    : {{BASE_URL}}/classes
+    Body   : (không có)
+    Expect : 200 — Mảng Classes[] (populate department)
+
+[ ] 4.2 — Lấy Lớp theo ID
+    Method : GET
+    URL    : {{BASE_URL}}/classes/{{CLASS_ID}}
+    Body   : (không có)
+    Expect : 200 — Object Class
+
+[ ] 4.3 — Tạo Lớp mới
+    Method : POST
+    URL    : {{BASE_URL}}/classes
+    Headers: Authorization: Bearer {{TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "name": "CNTT01",
+      "department": "{{DEPT_ID}}"
+    }
+    Expect : 200 — Object Class mới
+    Action : Lưu _id → {{CLASS_ID}}
+
+[ ] 4.4 — Cập nhật Lớp
+    Method : PUT
+    URL    : {{BASE_URL}}/classes/{{CLASS_ID}}
+    Headers: Authorization: Bearer {{TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "name": "CNTT01-Updated"
+    }
+    Expect : 200 — Object Class đã cập nhật
+
+[ ] 4.5 — Xóa Lớp (soft-delete)
+    Method : DELETE
+    URL    : {{BASE_URL}}/classes/{{CLASS_ID}}
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Object Class có isDeleted: true
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  NHÓM 5: SEMESTERS — Quản lý Học kỳ (5 APIs) — Role: ADMIN               ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+[ ] 5.1 — Lấy danh sách Học kỳ
+    Method : GET
+    URL    : {{BASE_URL}}/semesters
+    Body   : (không có)
+    Expect : 200 — Mảng Semesters[]
+
+[ ] 5.2 — Lấy Học kỳ theo ID
+    Method : GET
+    URL    : {{BASE_URL}}/semesters/{{SEM_ID}}
+    Body   : (không có)
+    Expect : 200 — Object Semester
+
+[ ] 5.3 — Tạo Học kỳ mới
+    Method : POST
+    URL    : {{BASE_URL}}/semesters
+    Headers: Authorization: Bearer {{TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "name": "HK1 2025-2026",
+      "startDate": "2025-09-01",
+      "endDate": "2026-01-15"
+    }
+    Expect : 200 — Object Semester mới
+    Action : Lưu _id → {{SEM_ID}}
+
+[ ] 5.4 — Cập nhật Học kỳ
+    Method : PUT
+    URL    : {{BASE_URL}}/semesters/{{SEM_ID}}
+    Headers: Authorization: Bearer {{TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "name": "HK1 2025-2026 Updated"
+    }
+    Expect : 200 — Object Semester đã cập nhật
+
+[ ] 5.5 — Xóa Học kỳ (soft-delete)
+    Method : DELETE
+    URL    : {{BASE_URL}}/semesters/{{SEM_ID}}
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Object Semester có isDeleted: true
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  NHÓM 6: SUBJECTS — Quản lý Môn học (5 APIs) — Role: ADMIN               ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+[ ] 6.1 — Lấy danh sách Môn học
+    Method : GET
+    URL    : {{BASE_URL}}/subjects
+    Body   : (không có)
+    Expect : 200 — Mảng Subjects[]
+
+[ ] 6.2 — Lấy Môn học theo ID
+    Method : GET
+    URL    : {{BASE_URL}}/subjects/{{SUBJ_ID}}
+    Body   : (không có)
+    Expect : 200 — Object Subject
+
+[ ] 6.3 — Tạo Môn học mới
+    Method : POST
+    URL    : {{BASE_URL}}/subjects
+    Headers: Authorization: Bearer {{TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "name": "Lap trinh Web",
+      "subjectCode": "CS101",
+      "credits": 3
+    }
+    Expect : 200 — Object Subject mới
+    Action : Lưu _id → {{SUBJ_ID}}
+
+[ ] 6.4 — Cập nhật Môn học
+    Method : PUT
+    URL    : {{BASE_URL}}/subjects/{{SUBJ_ID}}
+    Headers: Authorization: Bearer {{TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "name": "Lap trinh Web Nang cao",
+      "credits": 4
+    }
+    Expect : 200 — Object Subject đã cập nhật
+
+[ ] 6.5 — Xóa Môn học (soft-delete)
+    Method : DELETE
+    URL    : {{BASE_URL}}/subjects/{{SUBJ_ID}}
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Object Subject có isDeleted: true
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  NHÓM 7: TEACHERS — Quản lý Giáo viên (5 APIs) — Role: ADMIN             ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+[ ] 7.1 — Lấy danh sách Giáo viên
+    Method : GET
+    URL    : {{BASE_URL}}/teachers
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Mảng Teachers[] (populate user, department)
+
+[ ] 7.2 — Lấy Giáo viên theo ID
+    Method : GET
+    URL    : {{BASE_URL}}/teachers/{{TEACHER_ID}}
+    Body   : (không có)
+    Expect : 200 — Object Teacher
+
+[ ] 7.3 — Tạo Giáo viên mới (tự tạo User TEACHER)
+    Method : POST
+    URL    : {{BASE_URL}}/teachers
+    Headers: Authorization: Bearer {{TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "username": "giaovien01",
+      "password": "GV@12345",
+      "email": "gv01@test.com",
+      "fullName": "Le Thi C",
+      "phone": "0901234567",
+      "department": "{{DEPT_ID}}"
+    }
+    Expect : 200 — Object Teacher mới (populate user, department)
+    Action : Lưu _id → {{TEACHER_ID}}
+
+[ ] 7.4 — Cập nhật Giáo viên
+    Method : PUT
+    URL    : {{BASE_URL}}/teachers/{{TEACHER_ID}}
+    Headers: Authorization: Bearer {{TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "fullName": "Le Thi C Updated",
+      "phone": "0909999999"
+    }
+    Expect : 200 — Object Teacher đã cập nhật
+
+[ ] 7.5 — Xóa Giáo viên (cascade CourseClasses)
+    Method : DELETE
+    URL    : {{BASE_URL}}/teachers/{{TEACHER_ID}}
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Object Teacher có isDeleted: true
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  NHÓM 8: STUDENTS — Quản lý Sinh viên (7 APIs) — Role: ADMIN             ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+[ ] 8.1 — Lấy danh sách Sinh viên
+    Method : GET
+    URL    : {{BASE_URL}}/students
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Mảng Students[] (populate user, class)
+
+[ ] 8.2 — Lấy Sinh viên theo ID
+    Method : GET
+    URL    : {{BASE_URL}}/students/{{STUDENT_ID}}
+    Body   : (không có)
+    Expect : 200 — Object Student
+
+[ ] 8.3 — Tạo Sinh viên mới (tự tạo User STUDENT)
+    Method : POST
+    URL    : {{BASE_URL}}/students
+    Headers: Authorization: Bearer {{TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "username": "sinhvien02",
+      "password": "SV@12345",
+      "email": "sv02@test.com",
+      "fullName": "Pham Van D",
+      "studentCode": "SV002",
+      "phone": "0912345678",
+      "classId": "{{CLASS_ID}}"
+    }
+    Expect : 200 — Object Student mới (populate user, class)
+    Action : Lưu _id → {{STUDENT_ID}}
+
+[ ] 8.4 — Cập nhật Sinh viên
+    Method : PUT
+    URL    : {{BASE_URL}}/students/{{STUDENT_ID}}
+    Headers: Authorization: Bearer {{TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "fullName": "Pham Van D Updated",
+      "phone": "0988888888"
+    }
+    Expect : 200 — Object Student đã cập nhật
+
+[ ] 8.5 — Xóa Sinh viên (cascade Enrollments)
+    Method : DELETE
+    URL    : {{BASE_URL}}/students/{{STUDENT_ID}}
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Object Student có isDeleted: true
+
+[ ] 8.6 — Xem Thùng rác Sinh viên
+    Method : GET
+    URL    : {{BASE_URL}}/students/trash
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Mảng Students[] có isDeleted: true
+
+[ ] 8.7 — Khôi phục Sinh viên từ Thùng rác
+    Method : PUT
+    URL    : {{BASE_URL}}/students/{{STUDENT_ID}}/restore
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : {}
+    Expect : 200 — Object Student có isDeleted: false
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  NHÓM 9: COURSECLASSES — Lớp Học Phần (6 APIs)                            ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+[ ] 9.1 — Lấy danh sách Lớp HP (có filter)
+    Method : GET
+    URL    : {{BASE_URL}}/courseclasses
+    URL alt: {{BASE_URL}}/courseclasses?semester={{SEM_ID}}
+    Body   : (không có)
+    Expect : 200 — Mảng CourseClasses[] (populate semester, subject,
+             teacher.user)
+
+[ ] 9.2 — Lấy Lớp HP theo ID
+    Method : GET
+    URL    : {{BASE_URL}}/courseclasses/{{CC_ID}}
+    Body   : (không có)
+    Expect : 200 — Object CourseClass
+
+[ ] 9.3 — Lấy Lớp HP của Giáo viên đăng nhập
+    Method : GET
+    URL    : {{BASE_URL}}/courseclasses/my/teaching
+    Headers: Authorization: Bearer {{TEACHER_TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Mảng CourseClasses[] (chỉ của teacher đó)
+    Note   : Phải đăng nhập bằng tài khoản TEACHER
+
+[ ] 9.4 — Tạo Lớp HP mới
+    Method : POST
+    URL    : {{BASE_URL}}/courseclasses
+    Headers: Authorization: Bearer {{TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "semester": "{{SEM_ID}}",
+      "subject": "{{SUBJ_ID}}",
+      "teacher": "{{TEACHER_ID}}",
+      "maxStudents": 40,
+      "room": "A101",
+      "schedule": "Thu 2 - Tiet 1-3"
+    }
+    Expect : 200 — Object CourseClass mới
+    Action : Lưu _id → {{CC_ID}}
+
+[ ] 9.5 — Cập nhật Lớp HP
+    Method : PUT
+    URL    : {{BASE_URL}}/courseclasses/{{CC_ID}}
+    Headers: Authorization: Bearer {{TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "room": "B202",
+      "maxStudents": 50
+    }
+    Expect : 200 — Object CourseClass đã cập nhật
+
+[ ] 9.6 — Xóa Lớp HP (soft-delete)
+    Method : DELETE
+    URL    : {{BASE_URL}}/courseclasses/{{CC_ID}}
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Object CourseClass có isDeleted: true
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  NHÓM 10: ENROLLMENTS — Đăng ký Học phần (4 APIs)                         ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+[ ] 10.1 — Đăng ký Học phần (Role: STUDENT)
+    Method : POST
+    URL    : {{BASE_URL}}/enrollments/register
+    Headers: Authorization: Bearer {{STUDENT_TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "courseClassId": "{{CC_ID}}"
+    }
+    Expect : 200 — Object Enrollment mới
+    Action : Lưu _id → {{ENROLLMENT_ID}}
+    Note   : Tự tạo Grade kèm theo
+
+[ ] 10.2 — Lấy DS Enrollment của SV đăng nhập
+    Method : GET
+    URL    : {{BASE_URL}}/enrollments
+    Headers: Authorization: Bearer {{STUDENT_TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Mảng Enrollments[] (populate courseClass)
+
+[ ] 10.3 — Lấy DS Enrollment theo CourseClass
+    Method : GET
+    URL    : {{BASE_URL}}/enrollments/courseclass/{{CC_ID}}
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Mảng Enrollments[] (populate student)
+
+[ ] 10.4 — Hủy đăng ký Học phần (Role: STUDENT)
+    Method : POST
+    URL    : {{BASE_URL}}/enrollments/cancel
+    Headers: Authorization: Bearer {{STUDENT_TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "courseClassId": "{{CC_ID}}"
+    }
+    Expect : 200 — Object Enrollment có isDeleted: true
+    Note   : Tự cascade soft-delete Grade kèm theo
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  NHÓM 11: GRADES — Bảng điểm (4 APIs)                                     ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+[ ] 11.1 — Lấy điểm theo Enrollment
+    Method : GET
+    URL    : {{BASE_URL}}/grades/enrollment/{{ENROLLMENT_ID}}
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Object Grade (populate enrollment → student)
+
+[ ] 11.2 — Lấy điểm theo CourseClass (Role: TEACHER/ADMIN)
+    Method : GET
+    URL    : {{BASE_URL}}/grades/courseclass/{{CC_ID}}
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Mảng Grades[] (populate enrollment → student)
+
+[ ] 11.3 — Cập nhật điểm (Role: TEACHER/ADMIN)
+    Method : PUT
+    URL    : {{BASE_URL}}/grades/{{GRADE_ID}}
+    Headers: Authorization: Bearer {{TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "attendanceScore": 9,
+      "midtermScore": 7.5,
+      "finalScore": 8
+    }
+    Expect : 200 — Object Grade (có averageScore tự tính)
+    Note   : Tự tạo Notification + emit grade_updated socket
+
+[ ] 11.4 — Xem điểm cá nhân (Role: STUDENT)
+    Method : GET
+    URL    : {{BASE_URL}}/grades/my
+    Headers: Authorization: Bearer {{STUDENT_TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Mảng Grades[] (populate enrollment → courseClass)
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  NHÓM 12: ATTENDANCES — Điểm danh (5 APIs)                                ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+[ ] 12.1 — Lấy điểm danh theo Enrollment
+    Method : GET
+    URL    : {{BASE_URL}}/attendances/enrollment/{{ENROLLMENT_ID}}
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Mảng Attendances[]
+
+[ ] 12.2 — Lấy điểm danh theo CourseClass (Role: TEACHER/ADMIN)
+    Method : GET
+    URL    : {{BASE_URL}}/attendances/courseclass/{{CC_ID}}
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Mảng Attendances[] (populate enrollment → student)
+
+[ ] 12.3 — Tạo 1 bản ghi Điểm danh (Role: TEACHER/ADMIN)
+    Method : POST
+    URL    : {{BASE_URL}}/attendances
+    Headers: Authorization: Bearer {{TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "enrollmentId": "{{ENROLLMENT_ID}}",
+      "date": "2026-04-06",
+      "status": "present",
+      "note": ""
+    }
+    Expect : 200 — Object Attendance mới
+    Action : Lưu _id → {{ATTENDANCE_ID}}
+
+[ ] 12.4 — Tạo hàng loạt Điểm danh (Role: TEACHER/ADMIN)
+    Method : POST
+    URL    : {{BASE_URL}}/attendances/bulk
+    Headers: Authorization: Bearer {{TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "records": [
+        {
+          "enrollmentId": "{{ENROLLMENT_ID}}",
+          "date": "2026-04-07",
+          "status": "present",
+          "note": "Di hoc day du"
+        },
+        {
+          "enrollmentId": "{{ENROLLMENT_ID}}",
+          "date": "2026-04-08",
+          "status": "absent",
+          "note": "Nghi khong phep"
+        }
+      ]
+    }
+    Expect : 200 — Mảng Attendance[]
+
+[ ] 12.5 — Cập nhật Điểm danh (Role: TEACHER/ADMIN)
+    Method : PUT
+    URL    : {{BASE_URL}}/attendances/{{ATTENDANCE_ID}}
+    Headers: Authorization: Bearer {{TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "status": "late",
+      "note": "Di muon 10 phut"
+    }
+    Expect : 200 — Object Attendance đã cập nhật
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  NHÓM 13: NOTIFICATIONS — Thông báo (5 APIs)                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+[ ] 13.1 — Lấy tất cả Thông báo của tôi
+    Method : GET
+    URL    : {{BASE_URL}}/notifications
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Mảng Notifications[] (sort createdAt desc)
+
+[ ] 13.2 — Lấy Thông báo chưa đọc
+    Method : GET
+    URL    : {{BASE_URL}}/notifications/unread
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Mảng Notifications[] (isRead: false)
+
+[ ] 13.3 — Gửi Thông báo (Role: ADMIN/TEACHER)
+    Method : POST
+    URL    : {{BASE_URL}}/notifications
+    Headers: Authorization: Bearer {{TOKEN}}
+             Content-Type: application/json
+    Body (gửi cho tất cả):
+    {
+      "title": "Thong bao thi",
+      "content": "Lich thi cuoi ky da cap nhat",
+      "targetType": "all"
+    }
+    Body (gửi cho 1 lớp hành chính):
+    {
+      "title": "Thong bao lop",
+      "content": "Hop lop ngay mai",
+      "targetType": "class",
+      "targetId": "{{CLASS_ID}}"
+    }
+    Body (gửi cho 1 lớp học phần):
+    {
+      "title": "Thong bao mon hoc",
+      "content": "Nop bai tap tuan 5",
+      "targetType": "courseclass",
+      "targetId": "{{CC_ID}}"
+    }
+    Body (gửi cho 1 user):
+    {
+      "title": "Thong bao ca nhan",
+      "content": "Ban can gap giao vu",
+      "targetType": "user",
+      "targetId": "{{USER_ID}}"
+    }
+    Expect : 200 — Mảng Notifications[]
+    Note   : Emit socket 'new_notification' cho từng user
+    Action : Lưu _id → {{NOTIF_ID}}
+
+[ ] 13.4 — Đánh dấu đã đọc
+    Method : PUT
+    URL    : {{BASE_URL}}/notifications/{{NOTIF_ID}}/read
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Object Notification có isRead: true
+
+[ ] 13.5 — Xóa Thông báo (soft-delete)
+    Method : DELETE
+    URL    : {{BASE_URL}}/notifications/{{NOTIF_ID}}
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Object Notification có isDeleted: true
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  NHÓM 14: MESSAGES — Tin nhắn (4 APIs)                                    ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+[ ] 14.1 — Gửi tin nhắn (text)
+    Method : POST
+    URL    : {{BASE_URL}}/messages
+    Headers: Authorization: Bearer {{TOKEN}}
+             Content-Type: application/json
+    Body   :
+    {
+      "to": "{{USER_ID_RECEIVER}}",
+      "text": "Xin chao, ban co ranh khong?"
+    }
+    Expect : 200 — Object Message (messageContent.type = "text")
+    Note   : Emit socket 'new_message' cho receiver
+
+[ ] 14.2 — Gửi tin nhắn (file)
+    Method : POST
+    URL    : {{BASE_URL}}/messages
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : form-data
+             Key "to" → {{USER_ID_RECEIVER}}
+             Key "file" → [Chọn file]
+    Expect : 200 — Object Message (messageContent.type = "file")
+
+[ ] 14.3 — Lấy lịch sử tin nhắn với 1 user
+    Method : GET
+    URL    : {{BASE_URL}}/messages/{{USER_ID_RECEIVER}}
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Mảng Messages[] (sort createdAt desc)
+
+[ ] 14.4 — Lấy danh sách hội thoại
+    Method : GET
+    URL    : {{BASE_URL}}/messages
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Mảng [{user, message}]
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  NHÓM 15: UPLOAD — Tải file (4 APIs)                                      ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+[ ] 15.1 — Upload 1 file ảnh
+    Method : POST
+    URL    : {{BASE_URL}}/upload/one_file
+    Headers: (không cần token)
+    Body   : form-data
+             Key "file" → [Chọn 1 file ảnh .jpg/.png]
+    Expect : 200 — { filename, path, size }
+
+[ ] 15.2 — Upload nhiều file
+    Method : POST
+    URL    : {{BASE_URL}}/upload/multiple_file
+    Headers: (không cần token)
+    Body   : form-data
+             Key "files" → [Chọn 2-5 file ảnh]
+    Expect : 200 — Mảng [{ filename, path, size }]
+
+[ ] 15.3 — Xem file đã upload
+    Method : GET
+    URL    : {{BASE_URL}}/upload/{{FILENAME}}
+    Headers: (không có)
+    Body   : (không có)
+    Expect : 200 — File binary (ảnh/tài liệu)
+
+[ ] 15.4 — Import Excel danh sách sinh viên
+    Method : POST
+    URL    : {{BASE_URL}}/upload/excel
+    Headers: (không cần token)
+    Body   : form-data
+             Key "file" → [Chọn file .xlsx]
+    Expect : 200 — Mảng [{ success: true/false, data: [...] }]
+    Note   : File Excel cần có cột: MSSV, Họ tên, Email, SĐT
+             Mỗi dòng tự tạo User + Student trong transaction
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                         TỔNG KẾT CHECKLIST                                 ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+┌─────────────────────┬───────────┬──────────────────────────────────────────┐
+│ Nhóm                │ Số API    │ Ghi chú                                  │
+├─────────────────────┼───────────┼──────────────────────────────────────────┤
+│ 0. Login Admin      │ 1         │ Bước bắt buộc đầu tiên                  │
+│ 1. Auth             │ 7         │ Register, Login, Logout, Me, Password    │
+│ 2. Users            │ 5         │ CRUD + cascade soft-delete               │
+│ 3. Departments      │ 5         │ CRUD + cascade Class/Teacher/Student     │
+│ 4. Classes          │ 5         │ CRUD                                     │
+│ 5. Semesters        │ 5         │ CRUD                                     │
+│ 6. Subjects         │ 5         │ CRUD                                     │
+│ 7. Teachers         │ 5         │ CRUD + cascade CourseClasses             │
+│ 8. Students         │ 7         │ CRUD + Trash + Restore                   │
+│ 9. CourseClasses    │ 6         │ CRUD + my/teaching + query filter        │
+│ 10. Enrollments     │ 4         │ Register + Cancel + List                 │
+│ 11. Grades          │ 4         │ Get + Update + My + Socket emit          │
+│ 12. Attendances     │ 5         │ Get + Create + Bulk + Update             │
+│ 13. Notifications   │ 5         │ Get + Unread + Create + Read + Delete    │
+│ 14. Messages        │ 4         │ Text + File + History + Conversations    │
+│ 15. Upload          │ 4         │ Single + Multiple + View + Excel         │
+├─────────────────────┼───────────┼──────────────────────────────────────────┤
+│ TỔNG                │ 76 APIs   │ Cover 100%                               │
+└─────────────────────┴───────────┴──────────────────────────────────────────┘
+
+THỨ TỰ TEST KHUYẾN NGHỊ:
+  0 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 1 → 10 → 11 → 12 → 13 → 14 → 15 → 2
+  (Tạo dữ liệu master trước → Enroll → Grades → Attendances → Messages)
+
+================================================================================
+                            — HẾT CHECKLIST —
+================================================================================
