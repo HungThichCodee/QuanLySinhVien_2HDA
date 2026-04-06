@@ -60,14 +60,12 @@ router.post('/bulk', checkLogin, checkRole("TEACHER", "ADMIN"), async function (
     let { records } = req.body;
     let result = [];
     for (const record of records) {
-      let newItem = new attendanceModel({
-        enrollment: record.enrollmentId,
-        date: record.date,
-        status: record.status,
-        note: record.note
-      })
-      await newItem.save()
-      result.push(newItem)
+      let updatedItem = await attendanceModel.findOneAndUpdate(
+        { enrollment: record.enrollmentId, date: new Date(record.date) },
+        { status: record.status, note: record.note },
+        { new: true, upsert: true }
+      )
+      result.push(updatedItem)
     }
     res.send(result)
   } catch (error) {

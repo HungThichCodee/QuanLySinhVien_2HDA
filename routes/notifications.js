@@ -69,10 +69,7 @@ router.post('/', checkLogin, checkRole("ADMIN", "TEACHER"), async function (req,
       notifications.push(newNotif)
       let io = global._io;
       if (io) {
-        io.to('notification_' + userId.toString()).emit('new_notification', {
-          title: title,
-          content: content
-        })
+        io.to('notification_' + userId.toString()).emit('new_notification', newNotif)
       }
     }
     res.send(notifications)
