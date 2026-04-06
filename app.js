@@ -1,14 +1,17 @@
+require('dotenv').config({ path: 'F:\\NNPTUD\\quan_ly_sinh_vien\\QuanLySinhVien_2HDA\\.env' })
 var createError = require('http-errors');
 var express = require('express');
 var cookieParser = require('cookie-parser');
 var logger = require('morgan');
 let mongoose = require('mongoose')
+let cors = require('cors')
 
 var indexRouter = require('./routes/index');
 var usersRouter = require('./routes/users');
 
 var app = express();
 
+app.use(cors())
 app.use(logger('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -31,7 +34,7 @@ app.use('/api/v1/attendances', require('./routes/attendances'));
 app.use('/api/v1/notifications', require('./routes/notifications'));
 app.use('/api/v1/upload', require('./routes/upload'));
 
-mongoose.connect('mongodb://localhost:27017/QuanLySinhVien');
+mongoose.connect(process.env.MONGO_URI);
 mongoose.connection.on('connected', function () {
   console.log("connected");
 })

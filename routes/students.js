@@ -4,6 +4,7 @@ let studentModel = require("../schemas/students");
 let userController = require("../controllers/users");
 const { checkLogin, checkRole } = require("../utils/authHandler");
 let mongoose = require('mongoose')
+let enrollmentModel = require('../schemas/enrollments')
 
 router.get("/", checkLogin, async function (req, res, next) {
   let students = await studentModel.find({ isDeleted: false }).populate('user').populate('class');
@@ -80,6 +81,7 @@ router.delete("/:id", checkLogin, checkRole("ADMIN"), async function (req, res, 
     if (!updatedItem) {
       return res.status(404).send({ message: "id not found" });
     }
+    await enrollmentModel.updateMany({ student: id, isDeleted: false }, { isDeleted: true })
     res.send(updatedItem);
   } catch (err) {
     res.status(400).send({ message: err.message });

@@ -4,6 +4,8 @@ let { validatedResult, CreateUserValidator, ModifyUserValidator } = require("../
 let userModel = require("../schemas/users");
 let userController = require("../controllers/users");
 const { checkLogin, checkRole } = require("../utils/authHandler");
+let teacherModel = require("../schemas/teachers");
+let studentModel = require("../schemas/students");
 
 
 router.get("/", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
@@ -63,6 +65,8 @@ router.delete("/:id", checkLogin, checkRole("ADMIN"), async function (req, res, 
     if (!updatedItem) {
       return res.status(404).send({ message: "id not found" });
     }
+    await teacherModel.updateMany({ user: id, isDeleted: false }, { isDeleted: true })
+    await studentModel.updateMany({ user: id, isDeleted: false }, { isDeleted: true })
     res.send(updatedItem);
   } catch (err) {
     res.status(400).send({ message: err.message });

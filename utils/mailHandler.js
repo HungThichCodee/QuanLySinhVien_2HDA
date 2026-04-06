@@ -2,22 +2,22 @@ const nodemailer = require("nodemailer");
 
 
 const transporter = nodemailer.createTransport({
-    host: "sandbox.smtp.mailtrap.io",
-    port: 25,
-    secure: false, // Use true for port 465, false for port 587
+    host: process.env.SMTP_HOST,
+    port: process.env.SMTP_PORT,
+    secure: false,
     auth: {
-        user: "",
-        pass: "",
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS,
     },
 });
 module.exports = {
-    sendMail: async function (to,url) {
+    sendMail: async function (to, url) {
         const info = await transporter.sendMail({
-            from: 'hehehe@gmail.com',
+            from: process.env.MAIL_FROM,
             to: to,
             subject: "reset password URL",
-            text: "click vao day de doi pass", // Plain-text version of the message
-            html: "click vao <a href="+url+">day</a> de doi pass", // HTML version of the message
+            text: "click vao day de doi pass",
+            html: "click vao <a href=" + url + ">day</a> de doi pass",
         });
 
         console.log("Message sent:", info.messageId);

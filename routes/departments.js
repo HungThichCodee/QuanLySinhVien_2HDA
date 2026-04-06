@@ -5,6 +5,7 @@ const { checkLogin, checkRole } = require("../utils/authHandler");
 let mongoose = require('mongoose')
 let classModel = require('../schemas/classes')
 let teacherModel = require('../schemas/teachers')
+let studentModel = require('../schemas/students')
 
 router.get('/', async function (req, res, next) {
   let data = await departmentModel.find({
@@ -73,6 +74,11 @@ router.delete('/:id', checkLogin, checkRole("ADMIN"), async function (req, res) 
       let hasTeachers = await teacherModel.findOne({ department: id, isDeleted: false })
       let hasClasses = await classModel.findOne({ department: id, isDeleted: false })
       if (hasTeachers || hasClasses) {
+        let classes = await classModel.find({ department: id, isDeleted: false })
+        let classIds = classes.map(function (c) { return c._id })
+        if (classIds.length > 0) {
+          await studentModel.updateMany({ class: { $in: classIds }, isDeleted: false }, { isDeleted: true }, { session })
+        }
         await classModel.updateMany({ department: id }, { isDeleted: true }, { session })
         await teacherModel.updateMany({ department: id }, { isDeleted: true }, { session })
       }

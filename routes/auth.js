@@ -52,8 +52,8 @@ router.post('/login', async function (req, res, next) {
             await user.save();
             let token = jwt.sign({
                 id: user._id,
-            }, 'secret', {
-                expiresIn: '1h'
+            }, process.env.JWT_SECRET, {
+                expiresIn: process.env.JWT_EXPIRES_IN
             })
             res.cookie("TOKEN_LOGIN", token, {
                 maxAge: 24 * 3600 * 1000,

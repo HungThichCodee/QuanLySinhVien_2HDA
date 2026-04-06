@@ -14,7 +14,7 @@ module.exports = {
                 }
                 token = token.split(" ")[1];
             }
-            let result = jwt.verify(token, "secret");
+            let result = jwt.verify(token, process.env.JWT_SECRET);
             if (result.exp * 1000 > Date.now()) {
                 let user = await userController.FindUserById(result.id);
                 if (user) {

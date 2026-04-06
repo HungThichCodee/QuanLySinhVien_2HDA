@@ -125,6 +125,11 @@ router.post('/cancel', checkLogin, checkRole("STUDENT"), async function (req, re
     }
     enrollment.isDeleted = true;
     await enrollment.save({ session })
+    let grade = await gradeModel.findOne({ enrollment: enrollment._id, isDeleted: false })
+    if (grade) {
+      grade.isDeleted = true;
+      await grade.save({ session })
+    }
     let courseClass = await courseClassModel.findById(courseClassId)
     courseClass.currentStudents -= 1;
     await courseClass.save({ session })

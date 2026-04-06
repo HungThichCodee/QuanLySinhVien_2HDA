@@ -4,6 +4,7 @@ let { uploadExcel, uploadImage } = require('../utils/uploadHandler')
 let path = require('path')
 let excelJs = require('exceljs')
 let studentModel = require('../schemas/students')
+let userModel = require('../schemas/users')
 let subjectModel = require('../schemas/subjects')
 let mongoose = require('mongoose')
 
@@ -36,7 +37,7 @@ router.post('/excel', uploadExcel.single('file'), async function (req, res, next
     let batchsize = 50;
     let maxcommit = Math.ceil(worksheet.rowCount / batchsize);
     for (let commitTime = 0; commitTime < maxcommit; commitTime++) {
-        let validStudents = []
+        let validRows = []
         let start = batchsize * commitTime + 1
         let end = Math.min(start + batchsize, worksheet.rowCount)
         let session = await mongoose.startSession();
@@ -63,7 +64,7 @@ router.post('/excel', uploadExcel.single('file'), async function (req, res, next
                     })
                     continue;
                 } else {
-                    validStudents.push({
+                    validRows.push({
                         studentCode: studentCode,
                         fullName: fullName,
                         email: email || "",
@@ -71,8 +72,27 @@ router.post('/excel', uploadExcel.single('file'), async function (req, res, next
                     })
                 }
             }
-            if (validStudents.length > 0) {
-                let inserted = await studentModel.insertMany(validStudents, { session });
+            let inserted = [];
+            for (const row of validRows) {
+                let newUser = new userModel({
+                    username: row.studentCode,
+                    password: 'Default@123',
+                    email: row.email || row.studentCode + '@qlsv.com',
+                    fullName: row.fullName,
+                    role: 'STUDENT'
+                })
+                await newUser.save({ session })
+                let newStudent = new studentModel({
+                    user: newUser._id,
+                    studentCode: row.studentCode,
+                    fullName: row.fullName,
+                    email: row.email || "",
+                    phone: row.phone || ""
+                })
+                await newStudent.save({ session })
+                inserted.push(newStudent)
+            }
+            if (inserted.length > 0) {
                 result.push({
                     success: true,
                     data: inserted
