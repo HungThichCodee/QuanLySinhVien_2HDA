@@ -1,6 +1,6 @@
 ================================================================================
    POSTMAN TEST CHECKLIST — QuanLySinhVien_2HDA
-   Cover 100% Endpoints (76 APIs)
+   Cover 100% Endpoints (88 APIs)
 ================================================================================
 Base URL: http://localhost:3000/api/v1
 Content-Type: application/json (trừ Upload dùng form-data)
@@ -113,7 +113,7 @@ HƯỚNG DẪN SỬ DỤNG:
 
 
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  NHÓM 2: USERS — Quản lý tài khoản (5 APIs) — Role: ADMIN                ║
+║  NHÓM 2: USERS — Quản lý tài khoản (7 APIs) — Role: ADMIN                ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 
 [ ] 2.1 — Lấy danh sách Users
@@ -157,12 +157,28 @@ HƯỚNG DẪN SỬ DỤNG:
     }
     Expect : 200 — Object User đã cập nhật
 
-[ ] 2.5 — Xóa User (soft-delete, cascade Teacher/Student)
+[ ] 2.5 — Xóa User (ràng buộc: không xóa nếu liên kết GV/SV active)
     Method : DELETE
     URL    : {{BASE_URL}}/users/{{USER_ID_NEW}}
     Headers: Authorization: Bearer {{TOKEN}}
     Body   : (không có)
     Expect : 200 — Object User có isDeleted: true
+    Expect (nếu liên kết): 400 — "Khong the xoa. Tai khoan dang lien ket voi giao vien/sinh vien"
+    Expect (nếu ADMIN): 400 — "Khong the xoa tai khoan ADMIN"
+
+[ ] 2.6 — Xem Thùng rác Users
+    Method : GET
+    URL    : {{BASE_URL}}/users/trash
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Mảng Users[] có isDeleted: true
+
+[ ] 2.7 — Khôi phục User từ Thùng rác
+    Method : PUT
+    URL    : {{BASE_URL}}/users/{{USER_ID_NEW}}/restore
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : {}
+    Expect : 200 — Object User có isDeleted: false
 
 
 ╔══════════════════════════════════════════════════════════════════════════════╗
@@ -362,7 +378,7 @@ HƯỚNG DẪN SỬ DỤNG:
 
 
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  NHÓM 7: TEACHERS — Quản lý Giáo viên (5 APIs) — Role: ADMIN             ║
+║  NHÓM 7: TEACHERS — Quản lý Giáo viên (7 APIs) — Role: ADMIN             ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 
 [ ] 7.1 — Lấy danh sách Giáo viên
@@ -394,6 +410,7 @@ HƯỚNG DẪN SỬ DỤNG:
     }
     Expect : 200 — Object Teacher mới (populate user, department)
     Action : Lưu _id → {{TEACHER_ID}}
+             Đăng nhập GV lấy {{TEACHER_TOKEN}}
 
 [ ] 7.4 — Cập nhật Giáo viên
     Method : PUT
@@ -407,12 +424,27 @@ HƯỚNG DẪN SỬ DỤNG:
     }
     Expect : 200 — Object Teacher đã cập nhật
 
-[ ] 7.5 — Xóa Giáo viên (cascade CourseClasses)
+[ ] 7.5 — Xóa Giáo viên (ràng buộc: không xóa nếu đang dạy)
     Method : DELETE
     URL    : {{BASE_URL}}/teachers/{{TEACHER_ID}}
     Headers: Authorization: Bearer {{TOKEN}}
     Body   : (không có)
     Expect : 200 — Object Teacher có isDeleted: true
+    Expect (nếu đang dạy): 400 — "Khong the xoa. Giao vien dang giang day lop hoc phan"
+
+[ ] 7.6 — Xem Thùng rác Giáo viên
+    Method : GET
+    URL    : {{BASE_URL}}/teachers/trash
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : (không có)
+    Expect : 200 — Mảng Teachers[] có isDeleted: true
+
+[ ] 7.7 — Khôi phục Giáo viên từ Thùng rác
+    Method : PUT
+    URL    : {{BASE_URL}}/teachers/{{TEACHER_ID}}/restore
+    Headers: Authorization: Bearer {{TOKEN}}
+    Body   : {}
+    Expect : 200 — Object Teacher có isDeleted: false
 
 
 ╔══════════════════════════════════════════════════════════════════════════════╗
@@ -462,12 +494,13 @@ HƯỚNG DẪN SỬ DỤNG:
     }
     Expect : 200 — Object Student đã cập nhật
 
-[ ] 8.5 — Xóa Sinh viên (cascade Enrollments)
+[ ] 8.5 — Xóa Sinh viên (ràng buộc: không xóa nếu đang theo học)
     Method : DELETE
     URL    : {{BASE_URL}}/students/{{STUDENT_ID}}
     Headers: Authorization: Bearer {{TOKEN}}
     Body   : (không có)
     Expect : 200 — Object Student có isDeleted: true
+    Expect (nếu đang học): 400 — "Khong the xoa. Sinh vien dang theo hoc lop hoc phan"
 
 [ ] 8.6 — Xem Thùng rác Sinh viên
     Method : GET
@@ -485,24 +518,19 @@ HƯỚNG DẪN SỬ DỤNG:
 
 
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  NHÓM 9: COURSECLASSES — Lớp Học Phần (6 APIs)                            ║
+║  NHÓM 9: COURSECLASSES — Lớp Học Phần (10 APIs)                           ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 
 [ ] 9.1 — Lấy danh sách Lớp HP (có filter)
     Method : GET
     URL    : {{BASE_URL}}/courseclasses
     URL alt: {{BASE_URL}}/courseclasses?semester={{SEM_ID}}
+    URL alt: {{BASE_URL}}/courseclasses?teacher={{TEACHER_ID}}
     Body   : (không có)
     Expect : 200 — Mảng CourseClasses[] (populate semester, subject,
              teacher.user)
 
-[ ] 9.2 — Lấy Lớp HP theo ID
-    Method : GET
-    URL    : {{BASE_URL}}/courseclasses/{{CC_ID}}
-    Body   : (không có)
-    Expect : 200 — Object CourseClass
-
-[ ] 9.3 — Lấy Lớp HP của Giáo viên đăng nhập
+[ ] 9.2 — Lấy Lớp HP của Giáo viên đăng nhập
     Method : GET
     URL    : {{BASE_URL}}/courseclasses/my/teaching
     Headers: Authorization: Bearer {{TEACHER_TOKEN}}
@@ -510,7 +538,37 @@ HƯỚNG DẪN SỬ DỤNG:
     Expect : 200 — Mảng CourseClasses[] (chỉ của teacher đó)
     Note   : Phải đăng nhập bằng tài khoản TEACHER
 
-[ ] 9.4 — Tạo Lớp HP mới
+[ ] 9.3 — Lấy danh sách phòng học
+    Method : GET
+    URL    : {{BASE_URL}}/courseclasses/rooms
+    Body   : (không có)
+    Expect : 200 — Mảng string[] (162 phòng: E1-01-01 → E1-09-18)
+
+[ ] 9.4 — Lấy danh sách ca học hợp lệ
+    Method : GET
+    URL    : {{BASE_URL}}/courseclasses/schedule-slots
+    Body   : (không có)
+    Expect : 200 — { daysOfWeek: [2,3,4,5,6,7], slots: [{startPeriod, endPeriod}] }
+
+[ ] 9.5 — Lấy lịch trống của GV trong học kỳ
+    Method : GET
+    URL    : {{BASE_URL}}/courseclasses/available-slots?semester={{SEM_ID}}&teacher={{TEACHER_ID}}
+    Body   : (không có)
+    Expect : 200 — Mảng [{dayOfWeek, startPeriod, endPeriod}] (các slot còn trống)
+
+[ ] 9.6 — Lấy phòng trống theo thời gian
+    Method : GET
+    URL    : {{BASE_URL}}/courseclasses/available-rooms?semester={{SEM_ID}}&dayOfWeek=2&startPeriod=1&endPeriod=3
+    Body   : (không có)
+    Expect : 200 — Mảng string[] (phòng chưa bị chiếm tại slot đó)
+
+[ ] 9.7 — Lấy Lớp HP theo ID
+    Method : GET
+    URL    : {{BASE_URL}}/courseclasses/{{CC_ID}}
+    Body   : (không có)
+    Expect : 200 — Object CourseClass
+
+[ ] 9.8 — Tạo Lớp HP mới (có check trùng lịch GV + phòng)
     Method : POST
     URL    : {{BASE_URL}}/courseclasses
     Headers: Authorization: Bearer {{TOKEN}}
@@ -521,25 +579,38 @@ HƯỚNG DẪN SỬ DỤNG:
       "subject": "{{SUBJ_ID}}",
       "teacher": "{{TEACHER_ID}}",
       "maxStudents": 40,
-      "room": "A101",
-      "schedule": "Thu 2 - Tiet 1-3"
+      "room": "E1-01-01",
+      "schedule": {
+        "dayOfWeek": 2,
+        "startPeriod": 1,
+        "endPeriod": 3
+      }
     }
     Expect : 200 — Object CourseClass mới
+    Expect (trùng GV): 400 — "Giao vien bi trung lich day (Thu X, tiet Y-Z)"
+    Expect (trùng phòng): 400 — "Phong E1-01-01 bi trung lich (Thu X, tiet Y-Z)"
+    Expect (slot sai): 400 — "Ca hoc khong hop le. Chi chap nhan: 1-3, 4-6, 2-6, 7-11"
+    Expect (phòng sai): 400 — "Phong hoc khong ton tai trong he thong"
     Action : Lưu _id → {{CC_ID}}
 
-[ ] 9.5 — Cập nhật Lớp HP
+[ ] 9.9 — Cập nhật Lớp HP (có check trùng lịch, exclude bản ghi hiện tại)
     Method : PUT
     URL    : {{BASE_URL}}/courseclasses/{{CC_ID}}
     Headers: Authorization: Bearer {{TOKEN}}
              Content-Type: application/json
     Body   :
     {
-      "room": "B202",
-      "maxStudents": 50
+      "room": "E1-02-05",
+      "maxStudents": 50,
+      "schedule": {
+        "dayOfWeek": 3,
+        "startPeriod": 4,
+        "endPeriod": 6
+      }
     }
     Expect : 200 — Object CourseClass đã cập nhật
 
-[ ] 9.6 — Xóa Lớp HP (soft-delete)
+[ ] 9.10 — Xóa Lớp HP (soft-delete)
     Method : DELETE
     URL    : {{BASE_URL}}/courseclasses/{{CC_ID}}
     Headers: Authorization: Bearer {{TOKEN}}
@@ -812,7 +883,7 @@ HƯỚNG DẪN SỬ DỤNG:
 
 
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  NHÓM 15: UPLOAD — Tải file (4 APIs)                                      ║
+║  NHÓM 15: UPLOAD — Tải file (5 APIs)                                      ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 
 [ ] 15.1 — Upload 1 file ảnh
@@ -848,6 +919,16 @@ HƯỚNG DẪN SỬ DỤNG:
     Note   : File Excel cần có cột: MSSV, Họ tên, Email, SĐT
              Mỗi dòng tự tạo User + Student trong transaction
 
+[ ] 15.5 — Import Excel danh sách giáo viên
+    Method : POST
+    URL    : {{BASE_URL}}/upload/excel/teachers
+    Headers: (không cần token)
+    Body   : form-data
+             Key "file" → [Chọn file .xlsx]
+    Expect : 200 — Mảng [{ success: true/false, data: [...] }]
+    Note   : File Excel cần có cột: Mã GV, Họ tên, Email, SĐT, Mã Khoa (ObjectId)
+             Mỗi dòng tự tạo User + Teacher trong transaction
+
 
 ╔══════════════════════════════════════════════════════════════════════════════╗
 ║                         TỔNG KẾT CHECKLIST                                 ║
@@ -858,27 +939,34 @@ HƯỚNG DẪN SỬ DỤNG:
 ├─────────────────────┼───────────┼──────────────────────────────────────────┤
 │ 0. Login Admin      │ 1         │ Bước bắt buộc đầu tiên                  │
 │ 1. Auth             │ 7         │ Register, Login, Logout, Me, Password    │
-│ 2. Users            │ 5         │ CRUD + cascade soft-delete               │
+│ 2. Users            │ 7         │ CRUD + Trash + Restore + ràng buộc xóa  │
 │ 3. Departments      │ 5         │ CRUD + cascade Class/Teacher/Student     │
 │ 4. Classes          │ 5         │ CRUD                                     │
 │ 5. Semesters        │ 5         │ CRUD                                     │
 │ 6. Subjects         │ 5         │ CRUD                                     │
-│ 7. Teachers         │ 5         │ CRUD + cascade CourseClasses             │
-│ 8. Students         │ 7         │ CRUD + Trash + Restore                   │
-│ 9. CourseClasses    │ 6         │ CRUD + my/teaching + query filter        │
+│ 7. Teachers         │ 7         │ CRUD + Trash + Restore + ràng buộc xóa  │
+│ 8. Students         │ 7         │ CRUD + Trash + Restore + ràng buộc xóa  │
+│ 9. CourseClasses    │ 10        │ CRUD + rooms + slots + available + check │
 │ 10. Enrollments     │ 4         │ Register + Cancel + List                 │
 │ 11. Grades          │ 4         │ Get + Update + My + Socket emit          │
 │ 12. Attendances     │ 5         │ Get + Create + Bulk + Update             │
 │ 13. Notifications   │ 5         │ Get + Unread + Create + Read + Delete    │
 │ 14. Messages        │ 4         │ Text + File + History + Conversations    │
-│ 15. Upload          │ 4         │ Single + Multiple + View + Excel         │
+│ 15. Upload          │ 5         │ Single + Multiple + View + Excel SV + GV │
 ├─────────────────────┼───────────┼──────────────────────────────────────────┤
-│ TỔNG                │ 76 APIs   │ Cover 100%                               │
+│ TỔNG                │ 88 APIs   │ Cover 100%                               │
 └─────────────────────┴───────────┴──────────────────────────────────────────┘
 
 THỨ TỰ TEST KHUYẾN NGHỊ:
   0 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 1 → 10 → 11 → 12 → 13 → 14 → 15 → 2
   (Tạo dữ liệu master trước → Enroll → Grades → Attendances → Messages)
+
+CA HỌC HỢP LỆ (dùng cho schedule):
+  1-3   |  4-6   |  2-6   |  7-11
+  dayOfWeek: 2(T2) → 7(T7)
+
+PHÒNG HỢP LỆ (dùng cho room):
+  E1-01-01 → E1-09-18 (9 tầng × 18 phòng = 162 phòng)
 
 ================================================================================
                             — HẾT CHECKLIST —
