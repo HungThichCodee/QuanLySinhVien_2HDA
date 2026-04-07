@@ -30,8 +30,20 @@ let courseClassSchema = mongoose.Schema({
         default: ""
     },
     schedule: {
-        type: String,
-        default: ""
+        dayOfWeek: {
+            type: Number,
+            required: true,
+            min: 2,
+            max: 7
+        },
+        startPeriod: {
+            type: Number,
+            required: true
+        },
+        endPeriod: {
+            type: Number,
+            required: true
+        }
     },
     isDeleted: {
         type: Boolean,
