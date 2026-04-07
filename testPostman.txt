@@ -1,4 +1,4 @@
-================================================================================
+﻿================================================================================
    POSTMAN TEST DOCUMENT — QuanLySinhVien_2HDA
    Tong so: 90 API Endpoints (Cover 100% tu source code)
    Ngay tao: 2026-04-07
@@ -18,10 +18,10 @@ HUONG DAN SU DUNG:
   4. Thay {{ID}}    bang _id thuc te tra ve tu response
   5. Test theo THU TU de tao du lieu phu thuoc
 
-THU TU TEST KHUYEN NGHI:
-  0(Login) → 3(Dept) → 4(Class) → 5(Semester) → 6(Subject) → 7(Teacher)
-  → 8(Student) → 9(CourseClass) → 1(Auth) → 10(Enrollment) → 11(Grade)
-  → 12(Attendance) → 13(Notification) → 14(Message) → 15(Upload) → 2(User)
+THU TU TEST KHUYEN NGHI (da sap xep theo thu tu trong file):
+  0(Login) -> 1(Dept) -> 2(Class) -> 3(Semester) -> 4(Subject) -> 5(Teacher)
+  -> 6(Student) -> 7(CourseClass) -> 8(Auth) -> 9(Enrollment) -> 10(Grade)
+  -> 11(Attendance) -> 12(Notification) -> 13(Message) -> 14(Upload) -> 15(User)
 
 CA HOC HOP LE: 1-3 | 4-6 | 2-6 | 7-11
 NGAY HOC     : 2(Thu 2) → 7(Thu 7)
@@ -52,259 +52,12 @@ curl -X POST http://localhost:3000/api/v1/auth/login \
 
 
 ################################################################################
-###  NHOM 1: AUTH — Xac thuc & Tai khoan (7 APIs)
-###  File: routes/auth.js
-###  Middleware: RegisterValidator, ChangePasswordValidator, checkLogin
-################################################################################
-
---- 1.1 Dang ky tai khoan sinh vien ---
-Method : POST
-URL    : http://localhost:3000/api/v1/auth/register
-Headers: Content-Type: application/json
-Auth   : Khong can
-Body   :
-{
-  "username": "sinhvien01",
-  "password": "SinhVien@123",
-  "email": "sv01@test.com",
-  "fullName": "Nguyen Van A",
-  "studentCode": "SV001",
-  "classId": "{{CLASS_ID}}"
-}
-Expect : 200 — Object Student co populate user
-Note   : Validator: username (alphanumeric), password (min 8, 1 hoa, 1 thuong, 1 so, 1 dac biet), email (email format)
-         Tu dong tao User role STUDENT + Student trong transaction
-
-cURL:
-curl -X POST http://localhost:3000/api/v1/auth/register \
-  -H "Content-Type: application/json" \
-  -d "{\"username\": \"sinhvien01\", \"password\": \"SinhVien@123\", \"email\": \"sv01@test.com\", \"fullName\": \"Nguyen Van A\", \"studentCode\": \"SV001\", \"classId\": \"{{CLASS_ID}}\"}"
-
-
---- 1.2 Dang nhap ---
-Method : POST
-URL    : http://localhost:3000/api/v1/auth/login
-Headers: Content-Type: application/json
-Auth   : Khong can
-Body   :
-{
-  "username": "sinhvien01",
-  "password": "SinhVien@123"
-}
-Expect : 200 — Tra ve chuoi token
-Expect : 404 — "thong tin dang nhap khong dung" (sai 3 lan → khoa 1h)
-Action : Luu token vao {{STUDENT_TOKEN}}
-
-cURL:
-curl -X POST http://localhost:3000/api/v1/auth/login \
-  -H "Content-Type: application/json" \
-  -d "{\"username\": \"sinhvien01\", \"password\": \"SinhVien@123\"}"
-
-
---- 1.3 Lay thong tin user dang dang nhap ---
-Method : GET
-URL    : http://localhost:3000/api/v1/auth/me
-Headers: Authorization: Bearer {{TOKEN}}
-Body   : (khong co)
-Expect : 200 — Object User
-
-cURL:
-curl -X GET http://localhost:3000/api/v1/auth/me \
-  -H "Authorization: Bearer {{TOKEN}}"
-
-
---- 1.4 Doi mat khau ---
-Method : POST
-URL    : http://localhost:3000/api/v1/auth/changepassword
-Headers: Authorization: Bearer {{STUDENT_TOKEN}}
-         Content-Type: application/json
-Body   :
-{
-  "oldpassword": "SinhVien@123",
-  "newpassword": "SinhVien@456"
-}
-Expect : 200 — "doi pass thanh cong"
-Expect : 404 — "old password khong dung"
-Note   : Validator: newpassword (min 8, 1 hoa, 1 thuong, 1 so, 1 dac biet)
-
-cURL:
-curl -X POST http://localhost:3000/api/v1/auth/changepassword \
-  -H "Authorization: Bearer {{STUDENT_TOKEN}}" \
-  -H "Content-Type: application/json" \
-  -d "{\"oldpassword\": \"SinhVien@123\", \"newpassword\": \"SinhVien@456\"}"
-
-
---- 1.5 Quen mat khau (gui email) ---
-Method : POST
-URL    : http://localhost:3000/api/v1/auth/forgotpassword
-Headers: Content-Type: application/json
-Auth   : Khong can
-Body   :
-{
-  "email": "sv01@test.com"
-}
-Expect : 200 — "check mail de cap nhat passs"
-
-cURL:
-curl -X POST http://localhost:3000/api/v1/auth/forgotpassword \
-  -H "Content-Type: application/json" \
-  -d "{\"email\": \"sv01@test.com\"}"
-
-
---- 1.6 Reset mat khau bang token ---
-Method : POST
-URL    : http://localhost:3000/api/v1/auth/resetpassword/{{RESET_TOKEN}}
-Headers: Content-Type: application/json
-Auth   : Khong can
-Body   :
-{
-  "password": "SinhVien@789"
-}
-Expect : 200 — "cap nhat thanh cong"
-Expect : 404 — "token loi" hoac "ma het han"
-Note   : {{RESET_TOKEN}} lay tu DB (forgotPasswordToken) hoac email
-
-cURL:
-curl -X POST http://localhost:3000/api/v1/auth/resetpassword/{{RESET_TOKEN}} \
-  -H "Content-Type: application/json" \
-  -d "{\"password\": \"SinhVien@789\"}"
-
-
---- 1.7 Dang xuat ---
-Method : POST
-URL    : http://localhost:3000/api/v1/auth/logout
-Headers: Authorization: Bearer {{STUDENT_TOKEN}}
-Body   : (khong co)
-Expect : 200 — "logout thanh cong"
-
-cURL:
-curl -X POST http://localhost:3000/api/v1/auth/logout \
-  -H "Authorization: Bearer {{STUDENT_TOKEN}}"
-
-
-################################################################################
-###  NHOM 2: USERS — Quan ly tai khoan (7 APIs)
-###  File: routes/users.js | controllers/users.js
-###  Role: ADMIN (tat ca endpoints)
-###  Middleware: checkLogin, checkRole("ADMIN"), CreateUserValidator, ModifyUserValidator
-################################################################################
-
---- 2.1 Lay danh sach Users (isDeleted: false) ---
-Method : GET
-URL    : http://localhost:3000/api/v1/users
-Headers: Authorization: Bearer {{TOKEN}}
-Body   : (khong co)
-Expect : 200 — Mang Users[]
-
-cURL:
-curl -X GET http://localhost:3000/api/v1/users \
-  -H "Authorization: Bearer {{TOKEN}}"
-
-
---- 2.2 Lay User theo ID ---
-Method : GET
-URL    : http://localhost:3000/api/v1/users/{{USER_ID}}
-Headers: (khong bat buoc token)
-Body   : (khong co)
-Expect : 200 — Mang [User]
-Expect : 404 — "id not found"
-
-cURL:
-curl -X GET http://localhost:3000/api/v1/users/{{USER_ID}}
-
-
---- 2.3 Tao User moi ---
-Method : POST
-URL    : http://localhost:3000/api/v1/users
-Headers: Authorization: Bearer {{TOKEN}}
-         Content-Type: application/json
-Body   :
-{
-  "username": "testuser01",
-  "password": "Test@12345",
-  "email": "testuser01@test.com",
-  "role": "TEACHER",
-  "fullname": "Tran Van B"
-}
-Expect : 200 — Object User moi
-Note   : Validator: email (email, required), username (alphanumeric, required),
-         password (strong, required), role (enum: ADMIN/TEACHER/STUDENT, required)
-         Luu y: truong la "fullname" (chu thuong) theo controller CreateAnUser
-Action : Luu _id → {{USER_ID_NEW}}
-
-cURL:
-curl -X POST http://localhost:3000/api/v1/users \
-  -H "Authorization: Bearer {{TOKEN}}" \
-  -H "Content-Type: application/json" \
-  -d "{\"username\": \"testuser01\", \"password\": \"Test@12345\", \"email\": \"testuser01@test.com\", \"role\": \"TEACHER\", \"fullname\": \"Tran Van B\"}"
-
-
---- 2.4 Cap nhat User ---
-Method : PUT
-URL    : http://localhost:3000/api/v1/users/{{USER_ID_NEW}}
-Headers: Authorization: Bearer {{TOKEN}}
-         Content-Type: application/json
-Body   :
-{
-  "fullName": "Tran Van B Updated"
-}
-Expect : 200 — Object User da cap nhat
-Note   : ModifyUserValidator cam thay doi: email, username, role.
-         password (optional, phai strong neu co)
-
-cURL:
-curl -X PUT http://localhost:3000/api/v1/users/{{USER_ID_NEW}} \
-  -H "Authorization: Bearer {{TOKEN}}" \
-  -H "Content-Type: application/json" \
-  -d "{\"fullName\": \"Tran Van B Updated\"}"
-
-
---- 2.5 Xoa User (soft-delete + rang buoc) ---
-Method : DELETE
-URL    : http://localhost:3000/api/v1/users/{{USER_ID_NEW}}
-Headers: Authorization: Bearer {{TOKEN}}
-Body   : (khong co)
-Expect : 200 — Object User co isDeleted: true
-Expect : 400 — "Khong the xoa tai khoan ADMIN"
-Expect : 400 — "Khong the xoa. Tai khoan dang lien ket voi giao vien"
-Expect : 400 — "Khong the xoa. Tai khoan dang lien ket voi sinh vien"
-
-cURL:
-curl -X DELETE http://localhost:3000/api/v1/users/{{USER_ID_NEW}} \
-  -H "Authorization: Bearer {{TOKEN}}"
-
-
---- 2.6 Xem Thung rac Users ---
-Method : GET
-URL    : http://localhost:3000/api/v1/users/trash
-Headers: Authorization: Bearer {{TOKEN}}
-Body   : (khong co)
-Expect : 200 — Mang Users[] co isDeleted: true
-
-cURL:
-curl -X GET http://localhost:3000/api/v1/users/trash \
-  -H "Authorization: Bearer {{TOKEN}}"
-
-
---- 2.7 Khoi phuc User tu Thung rac ---
-Method : PUT
-URL    : http://localhost:3000/api/v1/users/{{USER_ID_NEW}}/restore
-Headers: Authorization: Bearer {{TOKEN}}
-Body   : (khong co)
-Expect : 200 — Object User co isDeleted: false
-
-cURL:
-curl -X PUT http://localhost:3000/api/v1/users/{{USER_ID_NEW}}/restore \
-  -H "Authorization: Bearer {{TOKEN}}"
-
-
-################################################################################
-###  NHOM 3: DEPARTMENTS — Quan ly Khoa (5 APIs)
+###  NHOM 1: DEPARTMENTS — Quan ly Khoa (5 APIs)
 ###  File: routes/departments.js | controllers/departments.js
 ###  GET: khong can token | POST/PUT/DELETE: ADMIN
 ################################################################################
 
---- 3.1 Lay danh sach Khoa ---
+--- 1.1 Lay danh sach Khoa ---
 Method : GET
 URL    : http://localhost:3000/api/v1/departments
 Headers: (khong can)
@@ -315,7 +68,7 @@ cURL:
 curl -X GET http://localhost:3000/api/v1/departments
 
 
---- 3.2 Lay Khoa theo ID ---
+--- 1.2 Lay Khoa theo ID ---
 Method : GET
 URL    : http://localhost:3000/api/v1/departments/{{DEPT_ID}}
 Headers: (khong can)
@@ -327,7 +80,7 @@ cURL:
 curl -X GET http://localhost:3000/api/v1/departments/{{DEPT_ID}}
 
 
---- 3.3 Tao Khoa moi ---
+--- 1.3 Tao Khoa moi ---
 Method : POST
 URL    : http://localhost:3000/api/v1/departments
 Headers: Authorization: Bearer {{TOKEN}}
@@ -348,7 +101,7 @@ curl -X POST http://localhost:3000/api/v1/departments \
   -d "{\"name\": \"Khoa Cong Nghe Thong Tin\", \"description\": \"Khoa CNTT\"}"
 
 
---- 3.4 Cap nhat Khoa ---
+--- 1.4 Cap nhat Khoa ---
 Method : PUT
 URL    : http://localhost:3000/api/v1/departments/{{DEPT_ID}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -367,7 +120,7 @@ curl -X PUT http://localhost:3000/api/v1/departments/{{DEPT_ID}} \
   -d "{\"name\": \"Khoa CNTT Updated\", \"description\": \"Mo ta moi\"}"
 
 
---- 3.5 Xoa Khoa (cascade soft-delete Class → Student + Teacher) ---
+--- 1.5 Xoa Khoa (cascade soft-delete Class → Student + Teacher) ---
 Method : DELETE
 URL    : http://localhost:3000/api/v1/departments/{{DEPT_ID}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -381,12 +134,12 @@ curl -X DELETE http://localhost:3000/api/v1/departments/{{DEPT_ID}} \
 
 
 ################################################################################
-###  NHOM 4: CLASSES — Quan ly Lop (5 APIs)
+###  NHOM 2: CLASSES — Quan ly Lop (5 APIs)
 ###  File: routes/classes.js | controllers/classes.js
 ###  GET: khong can token | POST/PUT/DELETE: ADMIN
 ################################################################################
 
---- 4.1 Lay danh sach Lop ---
+--- 2.1 Lay danh sach Lop ---
 Method : GET
 URL    : http://localhost:3000/api/v1/classes
 Headers: (khong can)
@@ -397,7 +150,7 @@ cURL:
 curl -X GET http://localhost:3000/api/v1/classes
 
 
---- 4.2 Lay Lop theo ID ---
+--- 2.2 Lay Lop theo ID ---
 Method : GET
 URL    : http://localhost:3000/api/v1/classes/{{CLASS_ID}}
 Headers: (khong can)
@@ -408,7 +161,7 @@ cURL:
 curl -X GET http://localhost:3000/api/v1/classes/{{CLASS_ID}}
 
 
---- 4.3 Tao Lop moi ---
+--- 2.3 Tao Lop moi ---
 Method : POST
 URL    : http://localhost:3000/api/v1/classes
 Headers: Authorization: Bearer {{TOKEN}}
@@ -429,7 +182,7 @@ curl -X POST http://localhost:3000/api/v1/classes \
   -d "{\"name\": \"CNTT01\", \"department\": \"{{DEPT_ID}}\"}"
 
 
---- 4.4 Cap nhat Lop ---
+--- 2.4 Cap nhat Lop ---
 Method : PUT
 URL    : http://localhost:3000/api/v1/classes/{{CLASS_ID}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -447,7 +200,7 @@ curl -X PUT http://localhost:3000/api/v1/classes/{{CLASS_ID}} \
   -d "{\"name\": \"CNTT01-Updated\"}"
 
 
---- 4.5 Xoa Lop (soft-delete) ---
+--- 2.5 Xoa Lop (soft-delete) ---
 Method : DELETE
 URL    : http://localhost:3000/api/v1/classes/{{CLASS_ID}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -460,12 +213,12 @@ curl -X DELETE http://localhost:3000/api/v1/classes/{{CLASS_ID}} \
 
 
 ################################################################################
-###  NHOM 5: SEMESTERS — Quan ly Hoc ky (5 APIs)
+###  NHOM 3: SEMESTERS — Quan ly Hoc ky (5 APIs)
 ###  File: routes/semesters.js | controllers/semesters.js
 ###  GET: khong can token | POST/PUT/DELETE: ADMIN
 ################################################################################
 
---- 5.1 Lay danh sach Hoc ky ---
+--- 3.1 Lay danh sach Hoc ky ---
 Method : GET
 URL    : http://localhost:3000/api/v1/semesters
 Headers: (khong can)
@@ -476,7 +229,7 @@ cURL:
 curl -X GET http://localhost:3000/api/v1/semesters
 
 
---- 5.2 Lay Hoc ky theo ID ---
+--- 3.2 Lay Hoc ky theo ID ---
 Method : GET
 URL    : http://localhost:3000/api/v1/semesters/{{SEM_ID}}
 Headers: (khong can)
@@ -487,7 +240,7 @@ cURL:
 curl -X GET http://localhost:3000/api/v1/semesters/{{SEM_ID}}
 
 
---- 5.3 Tao Hoc ky moi ---
+--- 3.3 Tao Hoc ky moi ---
 Method : POST
 URL    : http://localhost:3000/api/v1/semesters
 Headers: Authorization: Bearer {{TOKEN}}
@@ -509,7 +262,7 @@ curl -X POST http://localhost:3000/api/v1/semesters \
   -d "{\"name\": \"HK1 2025-2026\", \"startDate\": \"2025-09-01\", \"endDate\": \"2026-01-15\"}"
 
 
---- 5.4 Cap nhat Hoc ky ---
+--- 3.4 Cap nhat Hoc ky ---
 Method : PUT
 URL    : http://localhost:3000/api/v1/semesters/{{SEM_ID}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -527,7 +280,7 @@ curl -X PUT http://localhost:3000/api/v1/semesters/{{SEM_ID}} \
   -d "{\"name\": \"HK1 2025-2026 Updated\"}"
 
 
---- 5.5 Xoa Hoc ky (soft-delete) ---
+--- 3.5 Xoa Hoc ky (soft-delete) ---
 Method : DELETE
 URL    : http://localhost:3000/api/v1/semesters/{{SEM_ID}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -540,12 +293,12 @@ curl -X DELETE http://localhost:3000/api/v1/semesters/{{SEM_ID}} \
 
 
 ################################################################################
-###  NHOM 6: SUBJECTS — Quan ly Mon hoc (5 APIs)
+###  NHOM 4: SUBJECTS — Quan ly Mon hoc (5 APIs)
 ###  File: routes/subjects.js | controllers/subjects.js
 ###  GET: khong can token | POST/PUT/DELETE: ADMIN
 ################################################################################
 
---- 6.1 Lay danh sach Mon hoc ---
+--- 4.1 Lay danh sach Mon hoc ---
 Method : GET
 URL    : http://localhost:3000/api/v1/subjects
 Headers: (khong can)
@@ -556,7 +309,7 @@ cURL:
 curl -X GET http://localhost:3000/api/v1/subjects
 
 
---- 6.2 Lay Mon hoc theo ID ---
+--- 4.2 Lay Mon hoc theo ID ---
 Method : GET
 URL    : http://localhost:3000/api/v1/subjects/{{SUBJ_ID}}
 Headers: (khong can)
@@ -567,7 +320,7 @@ cURL:
 curl -X GET http://localhost:3000/api/v1/subjects/{{SUBJ_ID}}
 
 
---- 6.3 Tao Mon hoc moi ---
+--- 4.3 Tao Mon hoc moi ---
 Method : POST
 URL    : http://localhost:3000/api/v1/subjects
 Headers: Authorization: Bearer {{TOKEN}}
@@ -589,7 +342,7 @@ curl -X POST http://localhost:3000/api/v1/subjects \
   -d "{\"name\": \"Lap trinh Web\", \"subjectCode\": \"CS101\", \"credits\": 3}"
 
 
---- 6.4 Cap nhat Mon hoc ---
+--- 4.4 Cap nhat Mon hoc ---
 Method : PUT
 URL    : http://localhost:3000/api/v1/subjects/{{SUBJ_ID}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -608,7 +361,7 @@ curl -X PUT http://localhost:3000/api/v1/subjects/{{SUBJ_ID}} \
   -d "{\"name\": \"Lap trinh Web Nang cao\", \"credits\": 4}"
 
 
---- 6.5 Xoa Mon hoc (soft-delete) ---
+--- 4.5 Xoa Mon hoc (soft-delete) ---
 Method : DELETE
 URL    : http://localhost:3000/api/v1/subjects/{{SUBJ_ID}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -621,13 +374,13 @@ curl -X DELETE http://localhost:3000/api/v1/subjects/{{SUBJ_ID}} \
 
 
 ################################################################################
-###  NHOM 7: TEACHERS — Quan ly Giao vien (7 APIs)
+###  NHOM 5: TEACHERS — Quan ly Giao vien (7 APIs)
 ###  File: routes/teachers.js | controllers/teachers.js
 ###  GET /: checkLogin | GET /:id: khong can token
 ###  POST/PUT/DELETE/trash/restore: ADMIN
 ################################################################################
 
---- 7.1 Lay danh sach Giao vien ---
+--- 5.1 Lay danh sach Giao vien ---
 Method : GET
 URL    : http://localhost:3000/api/v1/teachers
 Headers: Authorization: Bearer {{TOKEN}}
@@ -639,7 +392,7 @@ curl -X GET http://localhost:3000/api/v1/teachers \
   -H "Authorization: Bearer {{TOKEN}}"
 
 
---- 7.2 Lay Giao vien theo ID ---
+--- 5.2 Lay Giao vien theo ID ---
 Method : GET
 URL    : http://localhost:3000/api/v1/teachers/{{TEACHER_ID}}
 Headers: (khong can token)
@@ -650,7 +403,7 @@ cURL:
 curl -X GET http://localhost:3000/api/v1/teachers/{{TEACHER_ID}}
 
 
---- 7.3 Tao Giao vien moi (tu dong tao User TEACHER) ---
+--- 5.3 Tao Giao vien moi (tu dong tao User TEACHER) ---
 Method : POST
 URL    : http://localhost:3000/api/v1/teachers
 Headers: Authorization: Bearer {{TOKEN}}
@@ -675,7 +428,7 @@ curl -X POST http://localhost:3000/api/v1/teachers \
   -d "{\"username\": \"giaovien01\", \"password\": \"GV@12345\", \"email\": \"gv01@test.com\", \"fullName\": \"Le Thi C\", \"phone\": \"0901234567\", \"department\": \"{{DEPT_ID}}\"}"
 
 
---- 7.4 Cap nhat Giao vien ---
+--- 5.4 Cap nhat Giao vien ---
 Method : PUT
 URL    : http://localhost:3000/api/v1/teachers/{{TEACHER_ID}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -694,7 +447,7 @@ curl -X PUT http://localhost:3000/api/v1/teachers/{{TEACHER_ID}} \
   -d "{\"fullName\": \"Le Thi C Updated\", \"phone\": \"0909999999\"}"
 
 
---- 7.5 Xoa Giao vien (rang buoc: khong xoa neu dang day) ---
+--- 5.5 Xoa Giao vien (rang buoc: khong xoa neu dang day) ---
 Method : DELETE
 URL    : http://localhost:3000/api/v1/teachers/{{TEACHER_ID}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -707,7 +460,7 @@ curl -X DELETE http://localhost:3000/api/v1/teachers/{{TEACHER_ID}} \
   -H "Authorization: Bearer {{TOKEN}}"
 
 
---- 7.6 Xem Thung rac Giao vien ---
+--- 5.6 Xem Thung rac Giao vien ---
 Method : GET
 URL    : http://localhost:3000/api/v1/teachers/trash
 Headers: Authorization: Bearer {{TOKEN}}
@@ -719,7 +472,7 @@ curl -X GET http://localhost:3000/api/v1/teachers/trash \
   -H "Authorization: Bearer {{TOKEN}}"
 
 
---- 7.7 Khoi phuc Giao vien tu Thung rac ---
+--- 5.7 Khoi phuc Giao vien tu Thung rac ---
 Method : PUT
 URL    : http://localhost:3000/api/v1/teachers/{{TEACHER_ID}}/restore
 Headers: Authorization: Bearer {{TOKEN}}
@@ -732,13 +485,13 @@ curl -X PUT http://localhost:3000/api/v1/teachers/{{TEACHER_ID}}/restore \
 
 
 ################################################################################
-###  NHOM 8: STUDENTS — Quan ly Sinh vien (7 APIs)
+###  NHOM 6: STUDENTS — Quan ly Sinh vien (7 APIs)
 ###  File: routes/students.js | controllers/students.js
 ###  GET /: checkLogin | GET /:id: khong can token
 ###  POST/PUT/DELETE/trash/restore: ADMIN
 ################################################################################
 
---- 8.1 Lay danh sach Sinh vien ---
+--- 6.1 Lay danh sach Sinh vien ---
 Method : GET
 URL    : http://localhost:3000/api/v1/students
 Headers: Authorization: Bearer {{TOKEN}}
@@ -750,7 +503,7 @@ curl -X GET http://localhost:3000/api/v1/students \
   -H "Authorization: Bearer {{TOKEN}}"
 
 
---- 8.2 Lay Sinh vien theo ID ---
+--- 6.2 Lay Sinh vien theo ID ---
 Method : GET
 URL    : http://localhost:3000/api/v1/students/{{STUDENT_ID}}
 Headers: (khong can token)
@@ -761,7 +514,7 @@ cURL:
 curl -X GET http://localhost:3000/api/v1/students/{{STUDENT_ID}}
 
 
---- 8.3 Tao Sinh vien moi (tu dong tao User STUDENT) ---
+--- 6.3 Tao Sinh vien moi (tu dong tao User STUDENT) ---
 Method : POST
 URL    : http://localhost:3000/api/v1/students
 Headers: Authorization: Bearer {{TOKEN}}
@@ -789,7 +542,7 @@ curl -X POST http://localhost:3000/api/v1/students \
   -d "{\"username\": \"sinhvien02\", \"password\": \"SV@12345\", \"email\": \"sv02@test.com\", \"fullName\": \"Pham Van D\", \"studentCode\": \"SV002\", \"phone\": \"0912345678\", \"dateOfBirth\": \"2000-05-15\", \"classId\": \"{{CLASS_ID}}\"}"
 
 
---- 8.4 Cap nhat Sinh vien ---
+--- 6.4 Cap nhat Sinh vien ---
 Method : PUT
 URL    : http://localhost:3000/api/v1/students/{{STUDENT_ID}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -808,7 +561,7 @@ curl -X PUT http://localhost:3000/api/v1/students/{{STUDENT_ID}} \
   -d "{\"fullName\": \"Pham Van D Updated\", \"phone\": \"0988888888\"}"
 
 
---- 8.5 Xoa Sinh vien (rang buoc: khong xoa neu dang hoc) ---
+--- 6.5 Xoa Sinh vien (rang buoc: khong xoa neu dang hoc) ---
 Method : DELETE
 URL    : http://localhost:3000/api/v1/students/{{STUDENT_ID}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -821,7 +574,7 @@ curl -X DELETE http://localhost:3000/api/v1/students/{{STUDENT_ID}} \
   -H "Authorization: Bearer {{TOKEN}}"
 
 
---- 8.6 Xem Thung rac Sinh vien ---
+--- 6.6 Xem Thung rac Sinh vien ---
 Method : GET
 URL    : http://localhost:3000/api/v1/students/trash
 Headers: Authorization: Bearer {{TOKEN}}
@@ -833,7 +586,7 @@ curl -X GET http://localhost:3000/api/v1/students/trash \
   -H "Authorization: Bearer {{TOKEN}}"
 
 
---- 8.7 Khoi phuc Sinh vien tu Thung rac ---
+--- 6.7 Khoi phuc Sinh vien tu Thung rac ---
 Method : PUT
 URL    : http://localhost:3000/api/v1/students/{{STUDENT_ID}}/restore
 Headers: Authorization: Bearer {{TOKEN}}
@@ -846,13 +599,13 @@ curl -X PUT http://localhost:3000/api/v1/students/{{STUDENT_ID}}/restore \
 
 
 ################################################################################
-###  NHOM 9: COURSECLASSES — Lop Hoc Phan (10 APIs)
+###  NHOM 7: COURSECLASSES — Lop Hoc Phan (10 APIs)
 ###  File: routes/courseclasses.js | controllers/courseclasses.js
 ###  GET: khong can token (tru /my/teaching can TEACHER)
 ###  POST/PUT/DELETE: ADMIN
 ################################################################################
 
---- 9.1 Lay danh sach Lop HP (co filter query) ---
+--- 7.1 Lay danh sach Lop HP (co filter query) ---
 Method : GET
 URL    : http://localhost:3000/api/v1/courseclasses
 URL alt: http://localhost:3000/api/v1/courseclasses?semester={{SEM_ID}}
@@ -868,7 +621,7 @@ curl -X GET "http://localhost:3000/api/v1/courseclasses?semester={{SEM_ID}}"
 curl -X GET "http://localhost:3000/api/v1/courseclasses?teacher={{TEACHER_ID}}"
 
 
---- 9.2 Lay Lop HP cua Giao vien dang nhap ---
+--- 7.2 Lay Lop HP cua Giao vien dang nhap ---
 Method : GET
 URL    : http://localhost:3000/api/v1/courseclasses/my/teaching
 Headers: Authorization: Bearer {{TEACHER_TOKEN}}
@@ -881,7 +634,7 @@ curl -X GET http://localhost:3000/api/v1/courseclasses/my/teaching \
   -H "Authorization: Bearer {{TEACHER_TOKEN}}"
 
 
---- 9.3 Lay danh sach phong hoc ---
+--- 7.3 Lay danh sach phong hoc ---
 Method : GET
 URL    : http://localhost:3000/api/v1/courseclasses/rooms
 Headers: (khong can)
@@ -892,7 +645,7 @@ cURL:
 curl -X GET http://localhost:3000/api/v1/courseclasses/rooms
 
 
---- 9.4 Lay danh sach ca hoc hop le ---
+--- 7.4 Lay danh sach ca hoc hop le ---
 Method : GET
 URL    : http://localhost:3000/api/v1/courseclasses/schedule-slots
 Headers: (khong can)
@@ -903,7 +656,7 @@ cURL:
 curl -X GET http://localhost:3000/api/v1/courseclasses/schedule-slots
 
 
---- 9.5 Lay lich trong cua GV trong hoc ky ---
+--- 7.5 Lay lich trong cua GV trong hoc ky ---
 Method : GET
 URL    : http://localhost:3000/api/v1/courseclasses/available-slots?semester={{SEM_ID}}&teacher={{TEACHER_ID}}
 Headers: (khong can)
@@ -915,7 +668,7 @@ cURL:
 curl -X GET "http://localhost:3000/api/v1/courseclasses/available-slots?semester={{SEM_ID}}&teacher={{TEACHER_ID}}"
 
 
---- 9.6 Lay phong trong theo thoi gian ---
+--- 7.6 Lay phong trong theo thoi gian ---
 Method : GET
 URL    : http://localhost:3000/api/v1/courseclasses/available-rooms?semester={{SEM_ID}}&dayOfWeek=2&startPeriod=1&endPeriod=3
 Headers: (khong can)
@@ -927,7 +680,7 @@ cURL:
 curl -X GET "http://localhost:3000/api/v1/courseclasses/available-rooms?semester={{SEM_ID}}&dayOfWeek=2&startPeriod=1&endPeriod=3"
 
 
---- 9.7 Lay Lop HP theo ID ---
+--- 7.7 Lay Lop HP theo ID ---
 Method : GET
 URL    : http://localhost:3000/api/v1/courseclasses/{{CC_ID}}
 Headers: (khong can)
@@ -938,7 +691,7 @@ cURL:
 curl -X GET http://localhost:3000/api/v1/courseclasses/{{CC_ID}}
 
 
---- 9.8 Tao Lop HP moi (check trung lich GV + phong) ---
+--- 7.8 Tao Lop HP moi (check trung lich GV + phong) ---
 Method : POST
 URL    : http://localhost:3000/api/v1/courseclasses
 Headers: Authorization: Bearer {{TOKEN}}
@@ -970,7 +723,7 @@ curl -X POST http://localhost:3000/api/v1/courseclasses \
   -d "{\"semester\": \"{{SEM_ID}}\", \"subject\": \"{{SUBJ_ID}}\", \"teacher\": \"{{TEACHER_ID}}\", \"maxStudents\": 40, \"room\": \"E1-01-01\", \"schedule\": {\"dayOfWeek\": 2, \"startPeriod\": 1, \"endPeriod\": 3}}"
 
 
---- 9.9 Cap nhat Lop HP (check trung lich, exclude ban ghi hien tai) ---
+--- 7.9 Cap nhat Lop HP (check trung lich, exclude ban ghi hien tai) ---
 Method : PUT
 URL    : http://localhost:3000/api/v1/courseclasses/{{CC_ID}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -994,7 +747,7 @@ curl -X PUT http://localhost:3000/api/v1/courseclasses/{{CC_ID}} \
   -d "{\"room\": \"E1-02-05\", \"maxStudents\": 50, \"schedule\": {\"dayOfWeek\": 3, \"startPeriod\": 4, \"endPeriod\": 6}}"
 
 
---- 9.10 Xoa Lop HP (soft-delete) ---
+--- 7.10 Xoa Lop HP (soft-delete) ---
 Method : DELETE
 URL    : http://localhost:3000/api/v1/courseclasses/{{CC_ID}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -1007,14 +760,145 @@ curl -X DELETE http://localhost:3000/api/v1/courseclasses/{{CC_ID}} \
 
 
 ################################################################################
-###  NHOM 10: ENROLLMENTS — Dang ky Hoc phan (3 APIs)
+###  NHOM 8: AUTH — Xac thuc & Tai khoan (7 APIs)
+###  File: routes/auth.js
+###  Middleware: RegisterValidator, ChangePasswordValidator, checkLogin
+################################################################################
+
+--- 8.1 Dang ky tai khoan sinh vien ---
+Method : POST
+URL    : http://localhost:3000/api/v1/auth/register
+Headers: Content-Type: application/json
+Auth   : Khong can
+Body   :
+{
+  "username": "sinhvien01",
+  "password": "SinhVien@123",
+  "email": "sv01@test.com",
+  "fullName": "Nguyen Van A",
+  "studentCode": "SV001",
+  "classId": "{{CLASS_ID}}"
+}
+Expect : 200 — Object Student co populate user
+Note   : Validator: username (alphanumeric), password (min 8, 1 hoa, 1 thuong, 1 so, 1 dac biet), email (email format)
+         Tu dong tao User role STUDENT + Student trong transaction
+
+cURL:
+curl -X POST http://localhost:3000/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d "{\"username\": \"sinhvien01\", \"password\": \"SinhVien@123\", \"email\": \"sv01@test.com\", \"fullName\": \"Nguyen Van A\", \"studentCode\": \"SV001\", \"classId\": \"{{CLASS_ID}}\"}"
+
+
+--- 8.2 Dang nhap ---
+Method : POST
+URL    : http://localhost:3000/api/v1/auth/login
+Headers: Content-Type: application/json
+Auth   : Khong can
+Body   :
+{
+  "username": "sinhvien01",
+  "password": "SinhVien@123"
+}
+Expect : 200 — Tra ve chuoi token
+Expect : 404 — "thong tin dang nhap khong dung" (sai 3 lan → khoa 1h)
+Action : Luu token vao {{STUDENT_TOKEN}}
+
+cURL:
+curl -X POST http://localhost:3000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d "{\"username\": \"sinhvien01\", \"password\": \"SinhVien@123\"}"
+
+
+--- 8.3 Lay thong tin user dang dang nhap ---
+Method : GET
+URL    : http://localhost:3000/api/v1/auth/me
+Headers: Authorization: Bearer {{TOKEN}}
+Body   : (khong co)
+Expect : 200 — Object User
+
+cURL:
+curl -X GET http://localhost:3000/api/v1/auth/me \
+  -H "Authorization: Bearer {{TOKEN}}"
+
+
+--- 8.4 Doi mat khau ---
+Method : POST
+URL    : http://localhost:3000/api/v1/auth/changepassword
+Headers: Authorization: Bearer {{STUDENT_TOKEN}}
+         Content-Type: application/json
+Body   :
+{
+  "oldpassword": "SinhVien@123",
+  "newpassword": "SinhVien@456"
+}
+Expect : 200 — "doi pass thanh cong"
+Expect : 404 — "old password khong dung"
+Note   : Validator: newpassword (min 8, 1 hoa, 1 thuong, 1 so, 1 dac biet)
+
+cURL:
+curl -X POST http://localhost:3000/api/v1/auth/changepassword \
+  -H "Authorization: Bearer {{STUDENT_TOKEN}}" \
+  -H "Content-Type: application/json" \
+  -d "{\"oldpassword\": \"SinhVien@123\", \"newpassword\": \"SinhVien@456\"}"
+
+
+--- 8.5 Quen mat khau (gui email) ---
+Method : POST
+URL    : http://localhost:3000/api/v1/auth/forgotpassword
+Headers: Content-Type: application/json
+Auth   : Khong can
+Body   :
+{
+  "email": "sv01@test.com"
+}
+Expect : 200 — "check mail de cap nhat passs"
+
+cURL:
+curl -X POST http://localhost:3000/api/v1/auth/forgotpassword \
+  -H "Content-Type: application/json" \
+  -d "{\"email\": \"sv01@test.com\"}"
+
+
+--- 8.6 Reset mat khau bang token ---
+Method : POST
+URL    : http://localhost:3000/api/v1/auth/resetpassword/{{RESET_TOKEN}}
+Headers: Content-Type: application/json
+Auth   : Khong can
+Body   :
+{
+  "password": "SinhVien@789"
+}
+Expect : 200 — "cap nhat thanh cong"
+Expect : 404 — "token loi" hoac "ma het han"
+Note   : {{RESET_TOKEN}} lay tu DB (forgotPasswordToken) hoac email
+
+cURL:
+curl -X POST http://localhost:3000/api/v1/auth/resetpassword/{{RESET_TOKEN}} \
+  -H "Content-Type: application/json" \
+  -d "{\"password\": \"SinhVien@789\"}"
+
+
+--- 8.7 Dang xuat ---
+Method : POST
+URL    : http://localhost:3000/api/v1/auth/logout
+Headers: Authorization: Bearer {{STUDENT_TOKEN}}
+Body   : (khong co)
+Expect : 200 — "logout thanh cong"
+
+cURL:
+curl -X POST http://localhost:3000/api/v1/auth/logout \
+  -H "Authorization: Bearer {{STUDENT_TOKEN}}"
+
+
+################################################################################
+###  NHOM 9: ENROLLMENTS — Dang ky Hoc phan (3 APIs)
 ###  File: routes/enrollments.js | controllers/enrollments.js
 ###  GET /: checkLogin (STUDENT lay cua minh)
 ###  GET /courseclass/:id: checkLogin
 ###  POST /register: STUDENT
 ################################################################################
 
---- 10.1 Dang ky Hoc phan (Role: STUDENT) ---
+--- 9.1 Dang ky Hoc phan (Role: STUDENT) ---
 Method : POST
 URL    : http://localhost:3000/api/v1/enrollments/register
 Headers: Authorization: Bearer {{STUDENT_TOKEN}}
@@ -1040,7 +924,7 @@ curl -X POST http://localhost:3000/api/v1/enrollments/register \
   -d "{\"courseClassId\": \"{{CC_ID}}\"}"
 
 
---- 10.2 Lay DS Enrollment cua SV dang nhap ---
+--- 9.2 Lay DS Enrollment cua SV dang nhap ---
 Method : GET
 URL    : http://localhost:3000/api/v1/enrollments
 Headers: Authorization: Bearer {{STUDENT_TOKEN}}
@@ -1052,7 +936,7 @@ curl -X GET http://localhost:3000/api/v1/enrollments \
   -H "Authorization: Bearer {{STUDENT_TOKEN}}"
 
 
---- 10.3 Lay DS Enrollment theo CourseClass ---
+--- 9.3 Lay DS Enrollment theo CourseClass ---
 Method : GET
 URL    : http://localhost:3000/api/v1/enrollments/courseclass/{{CC_ID}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -1065,7 +949,7 @@ curl -X GET http://localhost:3000/api/v1/enrollments/courseclass/{{CC_ID}} \
 
 
 ################################################################################
-###  NHOM 11: GRADES — Bang diem (5 APIs)
+###  NHOM 10: GRADES — Bang diem (5 APIs)
 ###  File: routes/grades.js | controllers/grades.js
 ###  GET /enrollment/:id: checkLogin
 ###  GET /courseclass/:id: TEACHER hoac ADMIN
@@ -1074,7 +958,7 @@ curl -X GET http://localhost:3000/api/v1/enrollments/courseclass/{{CC_ID}} \
 ###  PUT /:id: TEACHER hoac ADMIN
 ################################################################################
 
---- 11.1 Lay diem theo Enrollment ---
+--- 10.1 Lay diem theo Enrollment ---
 Method : GET
 URL    : http://localhost:3000/api/v1/grades/enrollment/{{ENROLLMENT_ID}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -1087,7 +971,7 @@ curl -X GET http://localhost:3000/api/v1/grades/enrollment/{{ENROLLMENT_ID}} \
   -H "Authorization: Bearer {{TOKEN}}"
 
 
---- 11.2 Lay diem theo CourseClass (Role: TEACHER/ADMIN) ---
+--- 10.2 Lay diem theo CourseClass (Role: TEACHER/ADMIN) ---
 Method : GET
 URL    : http://localhost:3000/api/v1/grades/courseclass/{{CC_ID}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -1099,7 +983,7 @@ curl -X GET http://localhost:3000/api/v1/grades/courseclass/{{CC_ID}} \
   -H "Authorization: Bearer {{TOKEN}}"
 
 
---- 11.3 Xem diem ca nhan (Role: STUDENT) ---
+--- 10.3 Xem diem ca nhan (Role: STUDENT) ---
 Method : GET
 URL    : http://localhost:3000/api/v1/grades/my
 Headers: Authorization: Bearer {{STUDENT_TOKEN}}
@@ -1111,7 +995,7 @@ curl -X GET http://localhost:3000/api/v1/grades/my \
   -H "Authorization: Bearer {{STUDENT_TOKEN}}"
 
 
---- 11.4 Cap nhat diem hang loat (Role: TEACHER/ADMIN) ---
+--- 10.4 Cap nhat diem hang loat (Role: TEACHER/ADMIN) ---
 Method : PUT
 URL    : http://localhost:3000/api/v1/grades/bulk
 Headers: Authorization: Bearer {{TOKEN}}
@@ -1145,7 +1029,7 @@ curl -X PUT http://localhost:3000/api/v1/grades/bulk \
   -d "{\"grades\": [{\"gradeId\": \"{{GRADE_ID}}\", \"attendanceScore\": 9, \"midtermScore\": 7.5, \"finalScore\": 8}]}"
 
 
---- 11.5 Cap nhat diem 1 sinh vien (Role: TEACHER/ADMIN) ---
+--- 10.5 Cap nhat diem 1 sinh vien (Role: TEACHER/ADMIN) ---
 Method : PUT
 URL    : http://localhost:3000/api/v1/grades/{{GRADE_ID}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -1168,13 +1052,13 @@ curl -X PUT http://localhost:3000/api/v1/grades/{{GRADE_ID}} \
 
 
 ################################################################################
-###  NHOM 12: ATTENDANCES — Diem danh (5 APIs)
+###  NHOM 11: ATTENDANCES — Diem danh (5 APIs)
 ###  File: routes/attendances.js | controllers/attendances.js
 ###  GET: checkLogin (enrollment: all, courseclass: TEACHER/ADMIN)
 ###  POST/POST bulk/PUT: TEACHER hoac ADMIN
 ################################################################################
 
---- 12.1 Lay diem danh theo Enrollment ---
+--- 11.1 Lay diem danh theo Enrollment ---
 Method : GET
 URL    : http://localhost:3000/api/v1/attendances/enrollment/{{ENROLLMENT_ID}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -1186,7 +1070,7 @@ curl -X GET http://localhost:3000/api/v1/attendances/enrollment/{{ENROLLMENT_ID}
   -H "Authorization: Bearer {{TOKEN}}"
 
 
---- 12.2 Lay diem danh theo CourseClass (Role: TEACHER/ADMIN) ---
+--- 11.2 Lay diem danh theo CourseClass (Role: TEACHER/ADMIN) ---
 Method : GET
 URL    : http://localhost:3000/api/v1/attendances/courseclass/{{CC_ID}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -1198,7 +1082,7 @@ curl -X GET http://localhost:3000/api/v1/attendances/courseclass/{{CC_ID}} \
   -H "Authorization: Bearer {{TOKEN}}"
 
 
---- 12.3 Tao 1 ban ghi Diem danh (Role: TEACHER/ADMIN) ---
+--- 11.3 Tao 1 ban ghi Diem danh (Role: TEACHER/ADMIN) ---
 Method : POST
 URL    : http://localhost:3000/api/v1/attendances
 Headers: Authorization: Bearer {{TOKEN}}
@@ -1222,7 +1106,7 @@ curl -X POST http://localhost:3000/api/v1/attendances \
   -d "{\"enrollmentId\": \"{{ENROLLMENT_ID}}\", \"date\": \"2026-04-06\", \"status\": \"present\", \"note\": \"\"}"
 
 
---- 12.4 Tao hang loat Diem danh (Role: TEACHER/ADMIN) ---
+--- 11.4 Tao hang loat Diem danh (Role: TEACHER/ADMIN) ---
 Method : POST
 URL    : http://localhost:3000/api/v1/attendances/bulk
 Headers: Authorization: Bearer {{TOKEN}}
@@ -1254,7 +1138,7 @@ curl -X POST http://localhost:3000/api/v1/attendances/bulk \
   -d "{\"records\": [{\"enrollmentId\": \"{{ENROLLMENT_ID}}\", \"date\": \"2026-04-07\", \"status\": \"present\", \"note\": \"Di hoc day du\"}, {\"enrollmentId\": \"{{ENROLLMENT_ID}}\", \"date\": \"2026-04-08\", \"status\": \"absent\", \"note\": \"Nghi khong phep\"}]}"
 
 
---- 12.5 Cap nhat Diem danh (Role: TEACHER/ADMIN) ---
+--- 11.5 Cap nhat Diem danh (Role: TEACHER/ADMIN) ---
 Method : PUT
 URL    : http://localhost:3000/api/v1/attendances/{{ATTENDANCE_ID}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -1274,13 +1158,13 @@ curl -X PUT http://localhost:3000/api/v1/attendances/{{ATTENDANCE_ID}} \
 
 
 ################################################################################
-###  NHOM 13: NOTIFICATIONS — Thong bao (5 APIs)
+###  NHOM 12: NOTIFICATIONS — Thong bao (5 APIs)
 ###  File: routes/notifications.js | controllers/notifications.js
 ###  GET /, GET /unread, PUT /:id/read, DELETE /:id: checkLogin
 ###  POST /: ADMIN hoac TEACHER
 ################################################################################
 
---- 13.1 Lay tat ca Thong bao cua toi ---
+--- 12.1 Lay tat ca Thong bao cua toi ---
 Method : GET
 URL    : http://localhost:3000/api/v1/notifications
 Headers: Authorization: Bearer {{TOKEN}}
@@ -1292,7 +1176,7 @@ curl -X GET http://localhost:3000/api/v1/notifications \
   -H "Authorization: Bearer {{TOKEN}}"
 
 
---- 13.2 Lay Thong bao chua doc ---
+--- 12.2 Lay Thong bao chua doc ---
 Method : GET
 URL    : http://localhost:3000/api/v1/notifications/unread
 Headers: Authorization: Bearer {{TOKEN}}
@@ -1304,7 +1188,7 @@ curl -X GET http://localhost:3000/api/v1/notifications/unread \
   -H "Authorization: Bearer {{TOKEN}}"
 
 
---- 13.3 Gui Thong bao (Role: ADMIN/TEACHER) ---
+--- 12.3 Gui Thong bao (Role: ADMIN/TEACHER) ---
 Method : POST
 URL    : http://localhost:3000/api/v1/notifications
 Headers: Authorization: Bearer {{TOKEN}}
@@ -1371,7 +1255,7 @@ curl -X POST http://localhost:3000/api/v1/notifications \
   -d "{\"title\": \"Thong bao ca nhan\", \"content\": \"Ban can gap giao vu\", \"targetType\": \"user\", \"targetId\": \"{{USER_ID}}\"}"
 
 
---- 13.4 Danh dau da doc ---
+--- 12.4 Danh dau da doc ---
 Method : PUT
 URL    : http://localhost:3000/api/v1/notifications/{{NOTIF_ID}}/read
 Headers: Authorization: Bearer {{TOKEN}}
@@ -1383,7 +1267,7 @@ curl -X PUT http://localhost:3000/api/v1/notifications/{{NOTIF_ID}}/read \
   -H "Authorization: Bearer {{TOKEN}}"
 
 
---- 13.5 Xoa Thong bao (soft-delete) ---
+--- 12.5 Xoa Thong bao (soft-delete) ---
 Method : DELETE
 URL    : http://localhost:3000/api/v1/notifications/{{NOTIF_ID}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -1396,12 +1280,12 @@ curl -X DELETE http://localhost:3000/api/v1/notifications/{{NOTIF_ID}} \
 
 
 ################################################################################
-###  NHOM 14: MESSAGES — Tin nhan (5 APIs)
+###  NHOM 13: MESSAGES — Tin nhan (5 APIs)
 ###  File: routes/messages.js
 ###  Tat ca: checkLogin
 ################################################################################
 
---- 14.1 Gui tin nhan (text) ---
+--- 13.1 Gui tin nhan (text) ---
 Method : POST
 URL    : http://localhost:3000/api/v1/messages
 Headers: Authorization: Bearer {{TOKEN}}
@@ -1421,7 +1305,7 @@ curl -X POST http://localhost:3000/api/v1/messages \
   -d "{\"to\": \"{{USER_ID_RECEIVER}}\", \"text\": \"Xin chao, ban co ranh khong?\"}"
 
 
---- 14.2 Gui tin nhan (file) ---
+--- 13.2 Gui tin nhan (file) ---
 Method : POST
 URL    : http://localhost:3000/api/v1/messages
 Headers: Authorization: Bearer {{TOKEN}}
@@ -1437,7 +1321,7 @@ curl -X POST http://localhost:3000/api/v1/messages \
   -F "file=@/path/to/image.jpg"
 
 
---- 14.3 Lay danh sach lien he (contacts) ---
+--- 13.3 Lay danh sach lien he (contacts) ---
 Method : GET
 URL    : http://localhost:3000/api/v1/messages/contacts
 Headers: Authorization: Bearer {{TOKEN}}
@@ -1450,7 +1334,7 @@ curl -X GET http://localhost:3000/api/v1/messages/contacts \
   -H "Authorization: Bearer {{TOKEN}}"
 
 
---- 14.4 Lay lich su tin nhan voi 1 user ---
+--- 13.4 Lay lich su tin nhan voi 1 user ---
 Method : GET
 URL    : http://localhost:3000/api/v1/messages/{{USER_ID_RECEIVER}}
 Headers: Authorization: Bearer {{TOKEN}}
@@ -1462,7 +1346,7 @@ curl -X GET http://localhost:3000/api/v1/messages/{{USER_ID_RECEIVER}} \
   -H "Authorization: Bearer {{TOKEN}}"
 
 
---- 14.5 Lay danh sach hoi thoai ---
+--- 13.5 Lay danh sach hoi thoai ---
 Method : GET
 URL    : http://localhost:3000/api/v1/messages
 Headers: Authorization: Bearer {{TOKEN}}
@@ -1475,12 +1359,12 @@ curl -X GET http://localhost:3000/api/v1/messages \
 
 
 ################################################################################
-###  NHOM 15: UPLOAD — Tai file (6 APIs)
+###  NHOM 14: UPLOAD — Tai file (6 APIs)
 ###  File: routes/upload.js
 ###  Khong yeu cau token (tat ca public)
 ################################################################################
 
---- 15.1 Upload 1 file anh ---
+--- 14.1 Upload 1 file anh ---
 Method : POST
 URL    : http://localhost:3000/api/v1/upload/one_file
 Headers: (khong can token)
@@ -1494,7 +1378,7 @@ curl -X POST http://localhost:3000/api/v1/upload/one_file \
   -F "file=@/path/to/image.jpg"
 
 
---- 15.2 Upload nhieu file ---
+--- 14.2 Upload nhieu file ---
 Method : POST
 URL    : http://localhost:3000/api/v1/upload/multiple_file
 Headers: (khong can token)
@@ -1508,7 +1392,7 @@ curl -X POST http://localhost:3000/api/v1/upload/multiple_file \
   -F "files=@/path/to/image2.jpg"
 
 
---- 15.3 Xem file da upload ---
+--- 14.3 Xem file da upload ---
 Method : GET
 URL    : http://localhost:3000/api/v1/upload/{{FILENAME}}
 Headers: (khong can)
@@ -1519,7 +1403,7 @@ cURL:
 curl -X GET http://localhost:3000/api/v1/upload/{{FILENAME}}
 
 
---- 15.4 Import Excel danh sach sinh vien ---
+--- 14.4 Import Excel danh sach sinh vien ---
 Method : POST
 URL    : http://localhost:3000/api/v1/upload/excel
 Headers: (khong can token)
@@ -1535,7 +1419,7 @@ curl -X POST http://localhost:3000/api/v1/upload/excel \
   -F "file=@/path/to/students.xlsx"
 
 
---- 15.5 Import Excel danh sach giao vien ---
+--- 14.5 Import Excel danh sach giao vien ---
 Method : POST
 URL    : http://localhost:3000/api/v1/upload/excel/teachers
 Headers: (khong can token)
@@ -1550,7 +1434,7 @@ curl -X POST http://localhost:3000/api/v1/upload/excel/teachers \
   -F "file=@/path/to/teachers.xlsx"
 
 
---- 15.6 Import Excel diem sinh vien ---
+--- 14.6 Import Excel diem sinh vien ---
 Method : POST
 URL    : http://localhost:3000/api/v1/upload/excel/grades
 Headers: (khong can token)
@@ -1569,51 +1453,167 @@ curl -X POST http://localhost:3000/api/v1/upload/excel/grades \
 
 
 ################################################################################
+###  NHOM 15: USERS — Quan ly tai khoan (7 APIs)
+###  File: routes/users.js | controllers/users.js
+###  Role: ADMIN (tat ca endpoints)
+###  Middleware: checkLogin, checkRole("ADMIN"), CreateUserValidator, ModifyUserValidator
+################################################################################
+
+--- 15.1 Lay danh sach Users (isDeleted: false) ---
+Method : GET
+URL    : http://localhost:3000/api/v1/users
+Headers: Authorization: Bearer {{TOKEN}}
+Body   : (khong co)
+Expect : 200 — Mang Users[]
+
+cURL:
+curl -X GET http://localhost:3000/api/v1/users \
+  -H "Authorization: Bearer {{TOKEN}}"
+
+
+--- 15.2 Lay User theo ID ---
+Method : GET
+URL    : http://localhost:3000/api/v1/users/{{USER_ID}}
+Headers: (khong bat buoc token)
+Body   : (khong co)
+Expect : 200 — Mang [User]
+Expect : 404 — "id not found"
+
+cURL:
+curl -X GET http://localhost:3000/api/v1/users/{{USER_ID}}
+
+
+--- 15.3 Tao User moi ---
+Method : POST
+URL    : http://localhost:3000/api/v1/users
+Headers: Authorization: Bearer {{TOKEN}}
+         Content-Type: application/json
+Body   :
+{
+  "username": "testuser01",
+  "password": "Test@12345",
+  "email": "testuser01@test.com",
+  "role": "TEACHER",
+  "fullname": "Tran Van B"
+}
+Expect : 200 — Object User moi
+Note   : Validator: email (email, required), username (alphanumeric, required),
+         password (strong, required), role (enum: ADMIN/TEACHER/STUDENT, required)
+         Luu y: truong la "fullname" (chu thuong) theo controller CreateAnUser
+Action : Luu _id → {{USER_ID_NEW}}
+
+cURL:
+curl -X POST http://localhost:3000/api/v1/users \
+  -H "Authorization: Bearer {{TOKEN}}" \
+  -H "Content-Type: application/json" \
+  -d "{\"username\": \"testuser01\", \"password\": \"Test@12345\", \"email\": \"testuser01@test.com\", \"role\": \"TEACHER\", \"fullname\": \"Tran Van B\"}"
+
+
+--- 15.4 Cap nhat User ---
+Method : PUT
+URL    : http://localhost:3000/api/v1/users/{{USER_ID_NEW}}
+Headers: Authorization: Bearer {{TOKEN}}
+         Content-Type: application/json
+Body   :
+{
+  "fullName": "Tran Van B Updated"
+}
+Expect : 200 — Object User da cap nhat
+Note   : ModifyUserValidator cam thay doi: email, username, role.
+         password (optional, phai strong neu co)
+
+cURL:
+curl -X PUT http://localhost:3000/api/v1/users/{{USER_ID_NEW}} \
+  -H "Authorization: Bearer {{TOKEN}}" \
+  -H "Content-Type: application/json" \
+  -d "{\"fullName\": \"Tran Van B Updated\"}"
+
+
+--- 15.5 Xoa User (soft-delete + rang buoc) ---
+Method : DELETE
+URL    : http://localhost:3000/api/v1/users/{{USER_ID_NEW}}
+Headers: Authorization: Bearer {{TOKEN}}
+Body   : (khong co)
+Expect : 200 — Object User co isDeleted: true
+Expect : 400 — "Khong the xoa tai khoan ADMIN"
+Expect : 400 — "Khong the xoa. Tai khoan dang lien ket voi giao vien"
+Expect : 400 — "Khong the xoa. Tai khoan dang lien ket voi sinh vien"
+
+cURL:
+curl -X DELETE http://localhost:3000/api/v1/users/{{USER_ID_NEW}} \
+  -H "Authorization: Bearer {{TOKEN}}"
+
+
+--- 15.6 Xem Thung rac Users ---
+Method : GET
+URL    : http://localhost:3000/api/v1/users/trash
+Headers: Authorization: Bearer {{TOKEN}}
+Body   : (khong co)
+Expect : 200 — Mang Users[] co isDeleted: true
+
+cURL:
+curl -X GET http://localhost:3000/api/v1/users/trash \
+  -H "Authorization: Bearer {{TOKEN}}"
+
+
+--- 15.7 Khoi phuc User tu Thung rac ---
+Method : PUT
+URL    : http://localhost:3000/api/v1/users/{{USER_ID_NEW}}/restore
+Headers: Authorization: Bearer {{TOKEN}}
+Body   : (khong co)
+Expect : 200 — Object User co isDeleted: false
+
+cURL:
+curl -X PUT http://localhost:3000/api/v1/users/{{USER_ID_NEW}}/restore \
+  -H "Authorization: Bearer {{TOKEN}}"
+
+
+################################################################################
 ###                         TONG KET CHECKLIST
 ################################################################################
 
 ┌─────────────────────┬───────────┬──────────────────────────────────────────┐
 │ Nhom                │ So API    │ Ghi chu                                  │
 ├─────────────────────┼───────────┼──────────────────────────────────────────┤
-│ 0. Login Admin      │ 1         │ Buoc bat buoc dau tien                  │
-│ 1. Auth             │ 7         │ Register, Login, Logout, Me, Password    │
-│ 2. Users            │ 7         │ CRUD + Trash + Restore + rang buoc xoa  │
-│ 3. Departments      │ 5         │ CRUD + cascade Class/Teacher/Student     │
-│ 4. Classes          │ 5         │ CRUD + populate department               │
-│ 5. Semesters        │ 5         │ CRUD                                     │
-│ 6. Subjects         │ 5         │ CRUD                                     │
-│ 7. Teachers         │ 7         │ CRUD + Trash + Restore + rang buoc xoa  │
-│ 8. Students         │ 7         │ CRUD + Trash + Restore + rang buoc xoa  │
-│ 9. CourseClasses    │ 10        │ CRUD + rooms + slots + available + check │
-│ 10. Enrollments     │ 3         │ Register + List (SV/CC)                  │
-│ 11. Grades          │ 5         │ Get + Update + Bulk + My + Socket        │
-│ 12. Attendances     │ 5         │ Get + Create + Bulk + Update             │
-│ 13. Notifications   │ 5         │ Get + Unread + Create + Read + Delete    │
-│ 14. Messages        │ 5         │ Text + File + Contacts + History + Conv  │
-│ 15. Upload          │ 6         │ Single + Multi + View + Excel SV/GV/Diem │
+│ 0. Login Admin       │ 1         │ Buoc bat buoc dau tien                  │
+│ 8. Auth               │ 7         │ Register, Login, Logout, Me, Password    │
+│ 15. Users            │ 7         │ CRUD + Trash + Restore + rang buoc xoa  │
+│ 1. Departments      │ 5         │ CRUD + cascade Class/Teacher/Student     │
+│ 2. Classes            │ 5         │ CRUD + populate department               │
+│ 3. Semesters        │ 5         │ CRUD                                     │
+│ 4. Subjects          │ 5         │ CRUD                                     │
+│ 5. Teachers          │ 7         │ CRUD + Trash + Restore + rang buoc xoa  │
+│ 6. Students          │ 7         │ CRUD + Trash + Restore + rang buoc xoa  │
+│ 7. CourseClasses    │ 10        │ CRUD + rooms + slots + available + check │
+│ 9. Enrollments     │ 3         │ Register + List (SV/CC)                  │
+│ 10. Grades           │ 5         │ Get + Update + Bulk + My + Socket        │
+│ 11. Attendances     │ 5         │ Get + Create + Bulk + Update             │
+│ 12. Notifications   │ 5         │ Get + Unread + Create + Read + Delete    │
+│ 13. Messages        │ 5         │ Text + File + Contacts + History + Conv  │
+│ 14. Upload           │ 6         │ Single + Multi + View + Excel SV/GV/Diem │
 ├─────────────────────┼───────────┼──────────────────────────────────────────┤
 │ TONG (khong tinh 0) │ 90 APIs   │ Cover 100% tu source code               │
 └─────────────────────┴───────────┴──────────────────────────────────────────┘
 
 BIEN POSTMAN CAN THIET:
   {{TOKEN}}           — Token ADMIN (lay tu 0.1)
-  {{STUDENT_TOKEN}}   — Token STUDENT (lay tu 1.2 hoac dang nhap SV)
+  {{STUDENT_TOKEN}}   — Token STUDENT (lay tu 8.2 hoac dang nhap SV)
   {{TEACHER_TOKEN}}   — Token TEACHER (dang nhap GV)
-  {{DEPT_ID}}         — _id Department (lay tu 3.3)
-  {{CLASS_ID}}        — _id Class (lay tu 4.3)
-  {{SEM_ID}}          — _id Semester (lay tu 5.3)
-  {{SUBJ_ID}}         — _id Subject (lay tu 6.3)
-  {{TEACHER_ID}}      — _id Teacher (lay tu 7.3)
-  {{STUDENT_ID}}      — _id Student (lay tu 8.3)
-  {{CC_ID}}           — _id CourseClass (lay tu 9.8)
-  {{ENROLLMENT_ID}}   — _id Enrollment (lay tu 10.1)
-  {{GRADE_ID}}        — _id Grade (lay tu 11.1 hoac 11.2)
-  {{ATTENDANCE_ID}}   — _id Attendance (lay tu 12.3)
-  {{NOTIF_ID}}        — _id Notification (lay tu 13.3)
+  {{DEPT_ID}}         — _id Department (lay tu 1.3)
+  {{CLASS_ID}}        — _id Class (lay tu 2.3)
+  {{SEM_ID}}          — _id Semester (lay tu 3.3)
+  {{SUBJ_ID}}         — _id Subject (lay tu 4.3)
+  {{TEACHER_ID}}      — _id Teacher (lay tu 5.3)
+  {{STUDENT_ID}}      — _id Student (lay tu 6.3)
+  {{CC_ID}}           — _id CourseClass (lay tu 7.8)
+  {{ENROLLMENT_ID}}   — _id Enrollment (lay tu 9.1)
+  {{GRADE_ID}}        — _id Grade (lay tu 10.1 hoac 11.2)
+  {{ATTENDANCE_ID}}   — _id Attendance (lay tu 11.3)
+  {{NOTIF_ID}}        — _id Notification (lay tu 12.3)
   {{USER_ID}}         — _id User bat ky
   {{USER_ID_RECEIVER}}— _id User nhan tin nhan
   {{RESET_TOKEN}}     — forgotPasswordToken (lay tu DB)
-  {{FILENAME}}        — Ten file da upload (lay tu 15.1)
+  {{FILENAME}}        — Ten file da upload (lay tu 14.1)
 
 ================================================================================
                             — HET CHECKLIST —
