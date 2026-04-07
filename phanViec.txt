@@ -1,0 +1,313 @@
+================================================================================
+   PHAN CHIA FILE & HAM — 4 NGUOI
+   Du an: QuanLySinhVien_2HDA
+================================================================================
+
+
+################################################################################
+  NGUOI 1: TAI KHOAN & TRUY CAP
+  Nhanh: feat/auth-access
+################################################################################
+
+schemas/users.js                (74 dong)
+  - userSchema: username, password, email, role(ADMIN|TEACHER|STUDENT),
+    fullName, avatarUrl, status, isDeleted, loginCount, lockedUntil,
+    forgotPasswordToken, forgotPasswordExpires
+  - pre('save'): bcrypt hash password
+
+controllers/users.js            (46 dong)
+  - CreateAnUser(username, password, email, role, session, fullname, avatarUrl, status, loginCount)
+  - FindUserByUsername(username)
+  - FindUserByEmail(email)
+  - FindUserByToken(token)
+  - FindUserById(id)
+
+routes/auth.js                  (137 dong)
+  - POST   /register            (dong 11-63)   — Dang ky SV, dung RegisterValidator
+  - POST   /login               (dong 64-95)   — Dang nhap JWT, check lock
+  - POST   /logout              (dong 96-101)  — Dang xuat, xoa cookie
+  - POST   /changepassword      (dong 102-115) — Doi MK, dung ChangePasswordValidator
+  - GET    /me                  (dong 116-118) — Lay user hien tai
+  - POST   /forgotpassword      (dong 119-127) — Gui email reset
+  - POST   /resetpassword/:token (dong 128-136) — Reset MK bang token
+
+routes/users.js                 (96 dong)
+  - GET    /                    (dong 7-12)    — DS users (ADMIN)
+  - GET    /trash               (dong 13-18)   — DS da xoa (ADMIN)
+  - PUT    /:id/restore         (dong 19-27)   — Khoi phuc (ADMIN)
+  - GET    /:id                 (dong 28-38)   — Chi tiet user
+  - POST   /                    (dong 39-51)   — Tao user, dung CreateUserValidator
+  - PUT    /:id                 (dong 52-64)   — Cap nhat, dung ModifyUserValidator
+  - DELETE /:id                 (dong 65-95)   — Xoa mem + check GV/SV lien ket
+
+routes/index.js                 (9 dong)
+  - GET    /                    (dong 5-7)     — Health check
+
+utils/authHandler.js            (43 dong)
+  - checkLogin(req, res, next)                 — Verify JWT tu Header/Cookie
+  - checkRole(...roles)                        — Check req.user.role
+
+utils/validator.js              (62 dong)
+  - CreateUserValidator         (dong 4-16)    — email, username, password, role
+  - RegisterValidator           (dong 17-30)   — username, password, email
+  - ChangePasswordValidator     (dong 31-43)   — newpassword (strong)
+  - ModifyUserValidator         (dong 44-60)   — cam thay doi email/username/role
+
+utils/mailHandler.js            (25 dong)
+  - sendMail(to, subject, text)                — Nodemailer (SMTP gmail)
+
+seed.js                         (27 dong)
+  - Tao admin mac dinh (admin / Admin123@)
+
+
+################################################################################
+  NGUOI 2: QUAN LY SINH VIEN & KHOA
+  Nhanh: feat/student-management
+################################################################################
+
+schemas/departments.js          (19 dong)
+  - departmentSchema: name(required, unique), description, isDeleted
+
+schemas/students.js             (40 dong)
+  - studentSchema: user(ref User), studentCode(required, unique),
+    fullName(required), phone, email, dateOfBirth, class(ref Class), isDeleted
+
+controllers/departments.js      (26 dong)
+  - CreateADepartment(name, description, session)
+  - FindDepartmentById(id)
+  - FindAllDepartments()
+
+controllers/students.js         (42 dong)
+  - CreateAStudent(user, studentCode, fullName, phone, email, dateOfBirth, classId, session)
+  - FindStudentById(id)
+  - FindStudentByUserId(userId)
+  - FindStudentByCode(code)
+
+routes/departments.js           (106 dong)
+  - GET    /                    (dong 6-11)    — DS khoa
+  - GET    /:id                 (dong 12-21)   — Chi tiet khoa
+  - POST   /                    (dong 22-33)   — Tao khoa (ADMIN)
+  - PUT    /:id                 (dong 34-45)   — Cap nhat khoa (ADMIN)
+  - DELETE /:id                 (dong 46-105)  — Xoa khoa + cascade Class/Teacher/SV
+
+routes/students.js              (110 dong)
+  - GET    /                    (dong 8-13)    — DS sinh vien (checkLogin)
+  - GET    /trash               (dong 14-19)   — DS da xoa (ADMIN)
+  - PUT    /:id/restore         (dong 20-29)   — Khoi phuc (ADMIN)
+  - GET    /:id                 (dong 30-38)   — Chi tiet SV
+  - POST   /                    (dong 39-67)   — Tao SV + tu tao User (ADMIN)
+  - PUT    /:id                 (dong 68-80)   — Cap nhat SV (ADMIN)
+  - DELETE /:id                 (dong 81-109)  — Xoa SV + check enrollment
+
+
+################################################################################
+  NGUOI 3: GIANG DAY & LOP HOC
+  Nhanh: feat/teaching-class-management
+################################################################################
+
+schemas/teachers.js             (33 dong)
+  - teacherSchema: user(ref User), fullName(required), phone, email,
+    department(ref Department), isDeleted
+
+schemas/subjects.js             (24 dong)
+  - subjectSchema: name(required), subjectCode(required, unique),
+    credits(Number, required, min:1), isDeleted
+
+schemas/classes.js              (20 dong)
+  - classSchema: name(required, unique), department(ref Department), isDeleted
+
+schemas/semesters.js            (23 dong)
+  - semesterSchema: name(required, unique), startDate(Date, required),
+    endDate(Date, required), isDeleted
+
+schemas/courseclasses.js        (55 dong)
+  - courseClassSchema: semester(ref), subject(ref), teacher(ref),
+    maxStudents(Number, required, min:1), currentStudents(default:0),
+    room, schedule{dayOfWeek(2-7), startPeriod, endPeriod}, isDeleted
+
+schemas/enrollments.js          (20 dong)
+  - enrollmentSchema: student(ref Student), courseClass(ref CourseClass), isDeleted
+
+controllers/teachers.js         (34 dong)
+  - CreateATeacher(user, fullName, phone, email, department, session)
+  - FindTeacherById(id)
+  - FindTeacherByUserId(userId)
+
+controllers/subjects.js         (22 dong)
+  - CreateASubject(name, subjectCode, credits)
+  - FindSubjectById(id)
+
+controllers/classes.js          (27 dong)
+  - CreateAClass(name, department, session)
+  - FindClassById(id)
+  - FindClassesByDepartment(departmentId)
+
+controllers/semesters.js        (22 dong)
+  - CreateASemester(name, startDate, endDate)
+  - FindSemesterById(id)
+
+controllers/courseclasses.js    (37 dong)
+  - CreateACourseClass(semester, subject, teacher, maxStudents, room, schedule, session)
+  - FindCourseClassById(id)
+  - FindCourseClassesByTeacher(teacherId)
+  - FindCourseClassesBySemester(semesterId)
+
+controllers/enrollments.js      (40 dong)
+  - CreateAnEnrollment(student, courseClass, session)
+  - FindEnrollmentById(id)
+  - FindEnrollmentsByStudent(studentId)
+  - FindEnrollmentsByCourseClass(courseClassId)
+
+routes/teachers.js              (108 dong)
+  - GET    /                    (dong 7-12)    — DS giao vien (checkLogin)
+  - GET    /trash               (dong 13-18)   — DS da xoa (ADMIN)
+  - PUT    /:id/restore         (dong 19-28)   — Khoi phuc (ADMIN)
+  - GET    /:id                 (dong 29-37)   — Chi tiet GV
+  - POST   /                    (dong 38-66)   — Tao GV + tu tao User (ADMIN)
+  - PUT    /:id                 (dong 67-79)   — Cap nhat GV (ADMIN)
+  - DELETE /:id                 (dong 80-107)  — Xoa GV + check dang day
+
+routes/subjects.js              (84 dong)
+  - GET    /                    (dong 5-10)    — DS mon hoc
+  - GET    /:id                 (dong 11-20)   — Chi tiet mon hoc
+  - POST   /                    (dong 21-34)   — Tao mon hoc (ADMIN)
+  - PUT    /:id                 (dong 35-48)   — Cap nhat (ADMIN)
+  - DELETE /:id                 (dong 49-83)   — Xoa mon hoc (ADMIN)
+
+routes/classes.js               (84 dong)
+  - GET    /                    (dong 5-10)    — DS lop (populate department)
+  - GET    /:id                 (dong 11-20)   — Chi tiet lop
+  - POST   /                    (dong 21-34)   — Tao lop (ADMIN)
+  - PUT    /:id                 (dong 35-48)   — Cap nhat (ADMIN)
+  - DELETE /:id                 (dong 49-83)   — Xoa lop (ADMIN)
+
+routes/semesters.js             (84 dong)
+  - GET    /                    (dong 5-10)    — DS hoc ky
+  - GET    /:id                 (dong 11-20)   — Chi tiet hoc ky
+  - POST   /                    (dong 21-34)   — Tao hoc ky (ADMIN)
+  - PUT    /:id                 (dong 35-48)   — Cap nhat (ADMIN)
+  - DELETE /:id                 (dong 49-83)   — Xoa hoc ky (ADMIN)
+
+routes/courseclasses.js         (300 dong)
+  - GET    /                    (dong 11-32)   — DS lop HP (filter semester/teacher)
+  - GET    /my/teaching         (dong 33-49)   — DS lop HP cua GV dang nhap
+  - GET    /rooms               (dong 50-52)   — DS 162 phong hoc
+  - GET    /schedule-slots      (dong 53-59)   — DS ca hoc hop le
+  - GET    /available-slots     (dong 60-90)   — Lich trong cua GV
+  - GET    /available-rooms     (dong 91-121)  — Phong trong theo slot
+  - GET    /:id                 (dong 122-137) — Chi tiet lop HP
+  - POST   /                    (dong 138-234) — Tao lop HP (check trung lich)
+  - PUT    /:id                 (dong 235-285) — Cap nhat lop HP
+  - DELETE /:id                 (dong 286-299) — Xoa lop HP (ADMIN)
+
+routes/enrollments.js           (135 dong)
+  - GET    /                    (dong 7-25)    — DS enrollment cua SV dang nhap
+  - GET    /courseclass/:ccId    (dong 26-40)   — DS enrollment theo lop HP
+  - POST   /register            (dong 41-134)  — Dang ky HP (check trung mon/lich/day)
+
+routes/upload.js                (256 dong)
+  - POST   /one_file            (dong 12-18)   — Upload 1 anh
+  - POST   /multiple_file       (dong 19-27)   — Upload nhieu anh
+  - GET    /:filename           (dong 28-31)   — Xem file
+  - POST   /excel               (dong 32-113)  — Import Excel SV (batch 50)
+  - POST   /excel/teachers      (dong 114-197) — Import Excel GV (batch 50)
+  - POST   /excel/grades        (dong 198-255) — Import Excel diem
+
+utils/rooms.js                  (10 dong)
+  - generateRooms()             — Tao 162 phong (E1-01-01 → E1-09-18)
+
+utils/schedules.js              (25 dong)
+  - VALID_SLOTS                 — [{1,3},{4,6},{2,6},{7,11}]
+  - VALID_DAYS                  — [2,3,4,5,6,7]
+  - isOverlap(a, b)             — Check 2 slot trung nhau
+
+utils/uploadHandler.js          (40 dong)
+  - uploadImage                 — Multer (image, max 5MB, dest: uploads/)
+  - uploadExcel                 — Multer (xlsx, max 10MB, dest: uploads/)
+
+
+################################################################################
+  NGUOI 4: VAN HANH LOP HOC
+  Nhanh: feat/class-operations
+################################################################################
+
+schemas/attendances.js          (24 dong)
+  - attendanceSchema: enrollment(ref), date(Date), status(present|absent|late), note
+
+schemas/grades.js               (36 dong)
+  - gradeSchema: enrollment(ref), attendanceScore(0-10), midtermScore(0-10),
+    finalScore(0-10), averageScore, isDeleted
+
+schemas/notifications.js        (27 dong)
+  - notificationSchema: user(ref), title, content, isRead(default:false),
+    isDeleted(default:false)
+
+schemas/messages.js             (26 dong)
+  - messageSchema: from(ref User), to(ref User),
+    messageContent{type(text|file), text}
+
+controllers/attendances.js      (18 dong)
+  - CreateAnAttendance(enrollment, date, status, note)
+  - FindAttendancesByEnrollment(enrollmentId)
+
+controllers/grades.js           (30 dong)
+  - CreateAGrade(enrollment, session)
+  - FindGradeById(id)
+  - FindGradeByEnrollment(enrollmentId)
+
+controllers/notifications.js    (25 dong)
+  - CreateANotification(user, title, content)
+  - FindNotificationsByUser(userId)
+  - FindUnreadByUser(userId)
+
+routes/attendances.js           (88 dong)
+  - GET    /enrollment/:enrollmentId   (dong 7-16)   — Diem danh theo enrollment
+  - GET    /courseclass/:ccId           (dong 17-34)  — Diem danh theo lop HP
+  - POST   /                           (dong 35-57)  — Tao 1 diem danh
+  - POST   /bulk                       (dong 58-74)  — Diem danh hang loat (upsert)
+  - PUT    /:id                        (dong 75-86)  — Cap nhat diem danh
+
+routes/grades.js                (160 dong)
+  - GET    /enrollment/:enrollmentId   (dong 7-25)   — Diem theo enrollment
+  - GET    /courseclass/:ccId           (dong 26-44)  — Diem theo lop HP
+  - GET    /my                         (dong 45-65)  — Diem ca nhan (STUDENT)
+  - PUT    /bulk                       (dong 66-122) — Cap nhat diem hang loat
+  - PUT    /:id                        (dong 123-159)— Cap nhat 1 diem
+
+routes/notifications.js         (98 dong)
+  - GET    /                    (dong 10-16)   — DS thong bao cua toi
+  - GET    /unread              (dong 17-24)   — DS chua doc
+  - PUT    /:id/read            (dong 25-41)   — Danh dau da doc
+  - POST   /                    (dong 42-79)   — Gui thong bao (all/class/cc/user)
+  - DELETE /:id                 (dong 80-96)   — Xoa thong bao
+
+routes/messages.js              (185 dong)
+  - POST   /                    (dong 11-47)   — Gui tin nhan text/file
+  - GET    /contacts            (dong 49-116)  — DS lien he theo role
+  - GET    /:userid             (dong 117-143) — Lich su tin nhan voi 1 user
+  - GET    /                    (dong 144-183) — DS hoi thoai
+
+utils/socketHandler.js          (33 dong)
+  - initSocket(server)          — Khoi tao Socket.IO
+  - Events: register, join_class, send_message, disconnect
+
+
+################################################################################
+  TONG KET
+################################################################################
+
+  Nguoi    Nhanh                            So file   Tong dong
+  -------- -------------------------------- --------- ---------
+  Nguoi 1  feat/auth-access                 9 file    459 dong
+  Nguoi 2  feat/student-management          6 file    359 dong
+  Nguoi 3  feat/teaching-class-management   22 file   1599 dong
+  Nguoi 4  feat/class-operations            12 file   750 dong
+  -------- -------------------------------- --------- ---------
+  TONG                                      49 file   3167 dong
+
+  (*) Chua tinh 9 file chung: app.js, .env, package.json, ...
+  (*) File co import cheo: schemas/students, schemas/enrollments,
+      controllers/users, utils/authHandler — nhieu nguoi dung nhung
+      chi 1 nguoi so huu
+
+================================================================================
