@@ -30,7 +30,10 @@ router.get('/my/teaching', checkLogin, checkRole("TEACHER"), async function (req
     let data = await courseClassModel.find({
       teacher: teacher._id,
       isDeleted: false
-    }).populate('semester').populate('subject')
+    }).populate('semester').populate('subject').populate({
+      path: 'teacher',
+      populate: { path: 'user', select: 'fullName' }
+    })
     res.send(data)
   } catch (error) {
     res.status(404).send({ message: error.message })

@@ -10,7 +10,28 @@ router.get("/", checkLogin, async function (req, res, next) {
   let teachers = await teacherModel.find({ isDeleted: false }).populate('user').populate('department');
   res.send(teachers);
 });
-
+router.get("/trash", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
+  let teachers = await teacherModel.find({ isDeleted: true }).populate('user').populate('department');
+  res.send(teachers);
+});
+router.put("/:id/restore", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
+  try {
+    let id = req.params.id;
+    let updatedItem = await teacherModel.findByIdAndUpdate(
+      id,
+      { isDeleted: false },
+      { new: true }
+    );
+    if (!updatedItem) {
+      return res.status(404).send({ message: "id not found" });
+    }
+    await updatedItem.populate('user')
+    await updatedItem.populate('department')
+    res.send(updatedItem);
+  } catch (err) {
+    res.status(404).send({ message: err.message });
+  }
+});
 router.get("/:id", async function (req, res, next) {
   try {
     let result = await teacherModel.find({ _id: req.params.id, isDeleted: false })
@@ -26,7 +47,6 @@ router.get("/:id", async function (req, res, next) {
     res.status(404).send({ message: "id not found" });
   }
 });
-
 router.post("/", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
   let session = await mongoose.startSession();
   session.startTransaction()
@@ -54,7 +74,6 @@ router.post("/", checkLogin, checkRole("ADMIN"), async function (req, res, next)
     res.status(400).send({ message: err.message });
   }
 });
-
 router.put("/:id", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
   try {
     let id = req.params.id;
@@ -67,20 +86,20 @@ router.put("/:id", checkLogin, checkRole("ADMIN"), async function (req, res, nex
     res.status(400).send({ message: err.message });
   }
 });
-
 router.delete("/:id", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
   try {
     let id = req.params.id;
-    let updatedItem = await teacherModel.findByIdAndUpdate(
-      id,
-      { isDeleted: true },
-      { new: true }
-    );
-    if (!updatedItem) {
+    let teacher = await teacherModel.findOne({ _id: id, isDeleted: false })
+    if (!teacher) {
       return res.status(404).send({ message: "id not found" });
     }
-    await courseClassModel.updateMany({ teacher: id, isDeleted: false }, { isDeleted: true })
-    res.send(updatedItem);
+    let activeCourseClass = await courseClassModel.findOne({ teacher: id, isDeleted: false })
+    if (activeCourseClass) {
+      return res.status(400).send({ message: "Khong the xoa. Giao vien dang giang day lop hoc phan" })
+    }
+    teacher.isDeleted = true
+    await teacher.save()
+    res.send(teacher);
   } catch (err) {
     res.status(400).send({ message: err.message });
   }

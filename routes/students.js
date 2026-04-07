@@ -10,12 +10,10 @@ router.get("/", checkLogin, async function (req, res, next) {
   let students = await studentModel.find({ isDeleted: false }).populate('user').populate('class');
   res.send(students);
 });
-
 router.get("/trash", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
   let students = await studentModel.find({ isDeleted: true }).populate('user').populate('class');
   res.send(students);
 });
-
 router.put("/:id/restore", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
   try {
     let id = req.params.id;
@@ -34,7 +32,6 @@ router.put("/:id/restore", checkLogin, checkRole("ADMIN"), async function (req, 
     res.status(404).send({ message: err.message });
   }
 });
-
 router.get("/:id", async function (req, res, next) {
   try {
     let result = await studentModel.find({ _id: req.params.id, isDeleted: false })
@@ -50,7 +47,6 @@ router.get("/:id", async function (req, res, next) {
     res.status(404).send({ message: "id not found" });
   }
 });
-
 router.post("/", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
   let session = await mongoose.startSession();
   session.startTransaction()
@@ -80,7 +76,6 @@ router.post("/", checkLogin, checkRole("ADMIN"), async function (req, res, next)
     res.status(400).send({ message: err.message });
   }
 });
-
 router.put("/:id", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
   try {
     let id = req.params.id;
@@ -93,25 +88,23 @@ router.put("/:id", checkLogin, checkRole("ADMIN"), async function (req, res, nex
     res.status(404).send({ message: err.message });
   }
 });
-
 router.delete("/:id", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
   try {
     let id = req.params.id;
-    let updatedItem = await studentModel.findByIdAndUpdate(
-      id,
-      { isDeleted: true },
-      { new: true }
-    );
-    if (!updatedItem) {
+    let student = await studentModel.findOne({ _id: id, isDeleted: false })
+    if (!student) {
       return res.status(404).send({ message: "id not found" });
     }
-    await enrollmentModel.updateMany({ student: id, isDeleted: false }, { isDeleted: true })
-    res.send(updatedItem);
+    let activeEnrollment = await enrollmentModel.findOne({ student: id, isDeleted: false })
+    if (activeEnrollment) {
+      return res.status(400).send({ message: "Khong the xoa. Sinh vien dang theo hoc lop hoc phan" })
+    }
+    student.isDeleted = true
+    await student.save()
+    res.send(student);
   } catch (err) {
     res.status(404).send({ message: err.message });
   }
 });
-
-
 
 module.exports = router;

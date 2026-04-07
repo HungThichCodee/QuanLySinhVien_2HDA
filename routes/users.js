@@ -7,13 +7,31 @@ const { checkLogin, checkRole } = require("../utils/authHandler");
 let teacherModel = require("../schemas/teachers");
 let studentModel = require("../schemas/students");
 
-
 router.get("/", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
   let users = await userModel
     .find({ isDeleted: false })
   res.send(users);
 });
-
+router.get("/trash", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
+  let users = await userModel.find({ isDeleted: true })
+  res.send(users);
+});
+router.put("/:id/restore", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
+  try {
+    let id = req.params.id;
+    let updatedItem = await userModel.findByIdAndUpdate(
+      id,
+      { isDeleted: false },
+      { new: true }
+    );
+    if (!updatedItem) {
+      return res.status(404).send({ message: "id not found" });
+    }
+    res.send(updatedItem);
+  } catch (err) {
+    res.status(404).send({ message: err.message });
+  }
+});
 router.get("/:id", async function (req, res, next) {
   try {
     let result = await userModel
@@ -28,7 +46,6 @@ router.get("/:id", async function (req, res, next) {
     res.status(404).send({ message: "id not found" });
   }
 });
-
 router.post("/", checkLogin, checkRole("ADMIN"), CreateUserValidator, validatedResult, async function (req, res, next) {
   try {
     let newUser = await userController.CreateAnUser(
@@ -40,34 +57,37 @@ router.post("/", checkLogin, checkRole("ADMIN"), CreateUserValidator, validatedR
     res.status(400).send({ message: err.message });
   }
 });
-
 router.put("/:id", checkLogin, checkRole("ADMIN"), ModifyUserValidator, validatedResult, async function (req, res, next) {
   try {
     let id = req.params.id;
     let updatedItem = await userModel.findByIdAndUpdate(id, req.body, { new: true });
-
     if (!updatedItem) return res.status(404).send({ message: "id not found" });
-
     res.send(updatedItem);
   } catch (err) {
     res.status(400).send({ message: err.message });
   }
 });
-
 router.delete("/:id", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
   try {
     let id = req.params.id;
-    let updatedItem = await userModel.findByIdAndUpdate(
-      id,
-      { isDeleted: true },
-      { new: true }
-    );
-    if (!updatedItem) {
+    let user = await userModel.findOne({ _id: id, isDeleted: false })
+    if (!user) {
       return res.status(404).send({ message: "id not found" });
     }
-    await teacherModel.updateMany({ user: id, isDeleted: false }, { isDeleted: true })
-    await studentModel.updateMany({ user: id, isDeleted: false }, { isDeleted: true })
-    res.send(updatedItem);
+    if (user.role === 'ADMIN') {
+      return res.status(400).send({ message: "Khong the xoa tai khoan ADMIN" })
+    }
+    let activeTeacher = await teacherModel.findOne({ user: id, isDeleted: false })
+    if (activeTeacher) {
+      return res.status(400).send({ message: "Khong the xoa. Tai khoan dang lien ket voi giao vien" })
+    }
+    let activeStudent = await studentModel.findOne({ user: id, isDeleted: false })
+    if (activeStudent) {
+      return res.status(400).send({ message: "Khong the xoa. Tai khoan dang lien ket voi sinh vien" })
+    }
+    user.isDeleted = true
+    await user.save()
+    res.send(user);
   } catch (err) {
     res.status(400).send({ message: err.message });
   }
