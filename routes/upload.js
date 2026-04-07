@@ -196,4 +196,61 @@ router.post('/excel/teachers', uploadExcel.single('file'), async function (req, 
     }
     res.send(result)
 })
+router.post('/excel/grades', uploadExcel.single('file'), async function (req, res, next) {
+    let enrollmentModel = require('../schemas/enrollments')
+    let gradeModel = require('../schemas/grades')
+    let notificationModel = require('../schemas/notifications')
+    let workBook = new excelJs.Workbook();
+    let pathFile = path.join(__dirname, '../uploads', req.file.filename)
+    await workBook.xlsx.readFile(pathFile)
+    let worksheet = workBook.worksheets[0];
+    let courseClassId = req.body.courseClassId;
+    if (!courseClassId) {
+        res.status(400).send({ message: "courseClassId la bat buoc" })
+        return;
+    }
+    let enrollments = await enrollmentModel.find({
+        courseClass: courseClassId,
+        isDeleted: false
+    }).populate('student')
+    let result = [];
+    for (let index = 1; index <= worksheet.rowCount; index++) {
+        const row = worksheet.getRow(index)
+        let studentCode = row.getCell(1).value;
+        let attendanceScore = row.getCell(2).value;
+        let midtermScore = row.getCell(3).value;
+        let finalScore = row.getCell(4).value;
+        if (!studentCode) continue;
+        studentCode = String(studentCode).trim()
+        let enrollment = null
+        for (let i = 0; i < enrollments.length; i++) {
+            if (enrollments[i].student && enrollments[i].student.studentCode === studentCode) {
+                enrollment = enrollments[i]
+                break
+            }
+        }
+        if (!enrollment) {
+            result.push({ success: false, studentCode: studentCode, message: "khong tim thay sinh vien trong lop" })
+            continue
+        }
+        try {
+            let grade = await gradeModel.findOne({ enrollment: enrollment._id, isDeleted: false })
+            if (!grade) {
+                result.push({ success: false, studentCode: studentCode, message: "khong tim thay grade" })
+                continue
+            }
+            if (attendanceScore !== undefined && attendanceScore !== null && attendanceScore !== '') grade.attendanceScore = parseFloat(attendanceScore)
+            if (midtermScore !== undefined && midtermScore !== null && midtermScore !== '') grade.midtermScore = parseFloat(midtermScore)
+            if (finalScore !== undefined && finalScore !== null && finalScore !== '') grade.finalScore = parseFloat(finalScore)
+            if (grade.attendanceScore !== undefined && grade.midtermScore !== undefined && grade.finalScore !== undefined) {
+                grade.averageScore = Math.round((grade.attendanceScore * 0.1 + grade.midtermScore * 0.3 + grade.finalScore * 0.6) * 100) / 100
+            }
+            await grade.save()
+            result.push({ success: true, studentCode: studentCode, grade: grade })
+        } catch (error) {
+            result.push({ success: false, studentCode: studentCode, message: error.message })
+        }
+    }
+    res.send(result)
+})
 module.exports = router;
