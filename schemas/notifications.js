@@ -13,6 +13,10 @@ let notificationSchema = mongoose.Schema({
         type: String,
         required: true
     },
+    senderName: {
+        type: String,
+        default: ''
+    },
     isRead: {
         type: Boolean,
         default: false

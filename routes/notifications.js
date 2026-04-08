@@ -6,6 +6,7 @@ let userModel = require('../schemas/users')
 let studentModel = require('../schemas/students')
 let classModel = require('../schemas/classes')
 let enrollmentModel = require('../schemas/enrollments')
+let teacherModel = require('../schemas/teachers')
 
 router.get('/', checkLogin, async function (req, res, next) {
   let notifications = await notificationModel.find({
@@ -42,6 +43,7 @@ router.put('/:id/read', checkLogin, async function (req, res, next) {
 router.post('/', checkLogin, checkRole("ADMIN", "TEACHER"), async function (req, res, next) {
   try {
     let { title, content, targetType, targetId } = req.body;
+    let senderName = req.user.fullName || req.user.username;
     let targetUsers = [];
     if (targetType === 'all') {
       let users = await userModel.find({ isDeleted: false })
@@ -57,22 +59,41 @@ router.post('/', checkLogin, checkRole("ADMIN", "TEACHER"), async function (req,
       targetUsers = enrollments.map(function (e) { return e.student.user._id })
     } else if (targetType === 'user') {
       targetUsers = [targetId]
+    } else if (targetType === 'allteachers') {
+      let teachers = await teacherModel.find({ isDeleted: false }).populate('user')
+      targetUsers = teachers.filter(function (t) { return t.user && !t.user.isDeleted }).map(function (t) { return t.user._id })
+    } else if (targetType === 'department') {
+      let teachers = await teacherModel.find({ department: targetId, isDeleted: false }).populate('user')
+      targetUsers = teachers.filter(function (t) { return t.user && !t.user.isDeleted }).map(function (t) { return t.user._id })
     }
-    let notifications = [];
+    let count = 0;
     for (const userId of targetUsers) {
       let newNotif = new notificationModel({
         user: userId,
         title: title,
-        content: content
+        content: content,
+        senderName: senderName
       })
       await newNotif.save()
-      notifications.push(newNotif)
+      count++
       let io = global._io;
       if (io) {
         io.to('notification_' + userId.toString()).emit('new_notification', newNotif)
       }
     }
-    res.send(notifications)
+    let senderId = req.user._id.toString()
+    let alreadyReceived = targetUsers.some(function (uid) { return uid.toString() === senderId })
+    if (!alreadyReceived) {
+      let sentCopy = new notificationModel({
+        user: req.user._id,
+        title: '[Đã gửi] ' + title,
+        content: content,
+        senderName: senderName,
+        isRead: true
+      })
+      await sentCopy.save()
+    }
+    res.send({ message: 'Gui thanh cong ' + count + ' thong bao', count: count })
   } catch (error) {
     res.status(404).send({ message: error.message })
   }
