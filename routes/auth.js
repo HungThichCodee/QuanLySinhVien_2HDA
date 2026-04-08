@@ -111,7 +111,7 @@ router.post('/forgotpassword', async function (req, res, next) {
         user.forgotPasswordToken = crypto.randomBytes(32).toString('hex');
         user.forgotPasswordTokenExp = Date.now() + 10 * 60 * 1000;
         await user.save();
-        let url = process.env.FRONTEND_URL + "/resetpassword/" + user.forgotPasswordToken
+        let url = process.env.FRONTEND_URL + "/reset-password/" + user.forgotPasswordToken
         sendMail(user.email, url);
     }
     res.send("check mail de cap nhat passs");
