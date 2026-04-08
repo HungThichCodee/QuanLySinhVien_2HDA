@@ -18,6 +18,12 @@ router.get('/', async function (req, res, next) {
       path: 'teacher',
       populate: { path: 'user', select: 'fullName' }
     });
+  if (queries.name) {
+    let keyword = queries.name.toLowerCase();
+    data = data.filter(function (item) {
+      return item.subject && item.subject.name && item.subject.name.toLowerCase().includes(keyword);
+    });
+  }
   res.send(data);
 });
 router.get('/my/teaching', checkLogin, checkRole("TEACHER"), async function (req, res, next) {

@@ -38,14 +38,37 @@ router.put("/:id/restore", checkLogin, checkRole("ADMIN"), async function (req, 
 });
 router.get("/:id", async function (req, res, next) {
   try {
-    let result = await userModel
-      .find({ _id: req.params.id, isDeleted: false })
-    if (result.length > 0) {
-      res.send(result);
+    let user = await userModel.findOne({ _id: req.params.id, isDeleted: false });
+    if (!user) {
+      return res.status(404).send({ message: "id not found" });
     }
-    else {
-      res.status(404).send({ message: "id not found" });
+    let profileInfo = null;
+    try {
+      if (user.role === 'STUDENT') {
+        let student = await studentModel.findOne({ user: user._id, isDeleted: false }).populate('class');
+        if (student) {
+          profileInfo = {
+            fullName: student.fullName,
+            unitName: student.class ? student.class.name : null,
+            unitLabel: 'Lớp'
+          };
+        }
+      } else if (user.role === 'TEACHER') {
+        let teacher = await teacherModel.findOne({ user: user._id, isDeleted: false }).populate('department');
+        if (teacher) {
+          profileInfo = {
+            fullName: teacher.fullName,
+            unitName: teacher.department ? teacher.department.name : null,
+            unitLabel: 'Khoa'
+          };
+        }
+      }
+    } catch (profileErr) {
+      profileInfo = null;
     }
+    let responseObj = user.toObject();
+    responseObj.profileInfo = profileInfo;
+    res.send(responseObj);
   } catch (error) {
     res.status(404).send({ message: "id not found" });
   }
