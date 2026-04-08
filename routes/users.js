@@ -8,8 +8,12 @@ let teacherModel = require("../schemas/teachers");
 let studentModel = require("../schemas/students");
 
 router.get("/", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
-  let users = await userModel
-    .find({ isDeleted: false })
+  let filter = { isDeleted: false };
+  if (req.query.keyword) filter.$or = [
+    { username: { $regex: req.query.keyword, $options: 'i' } },
+    { email: { $regex: req.query.keyword, $options: 'i' } }
+  ];
+  let users = await userModel.find(filter);
   res.send(users);
 });
 router.get("/trash", checkLogin, checkRole("ADMIN"), async function (req, res, next) {

@@ -7,10 +7,43 @@ let classModel = require('../schemas/classes')
 let teacherModel = require('../schemas/teachers')
 let studentModel = require('../schemas/students')
 
+router.get('/trash', checkLogin, checkRole("ADMIN"), async function (req, res, next) {
+  let data = await departmentModel.find({ isDeleted: true });
+  res.send(data);
+});
+router.put('/:id/restore', checkLogin, checkRole("ADMIN"), async function (req, res) {
+  let session = await mongoose.startSession();
+  session.startTransaction()
+  try {
+    let id = req.params.id;
+    let dept = await departmentModel.findOne({ isDeleted: true, _id: id });
+    if (!dept) {
+      await session.abortTransaction()
+      session.endSession()
+      return res.status(404).send({ message: "ID NOT FOUND" })
+    }
+    dept.isDeleted = false;
+    await dept.save({ session });
+    let classes = await classModel.find({ department: id, isDeleted: true });
+    let classIds = classes.map(function (c) { return c._id });
+    await classModel.updateMany({ department: id, isDeleted: true }, { isDeleted: false }, { session });
+    await teacherModel.updateMany({ department: id, isDeleted: true }, { isDeleted: false }, { session });
+    if (classIds.length > 0) {
+      await studentModel.updateMany({ class: { $in: classIds }, isDeleted: true }, { isDeleted: false }, { session });
+    }
+    await session.commitTransaction()
+    session.endSession()
+    res.send(dept)
+  } catch (error) {
+    await session.abortTransaction()
+    session.endSession()
+    res.status(404).send({ message: error.message })
+  }
+});
 router.get('/', async function (req, res, next) {
-  let data = await departmentModel.find({
-    isDeleted: false
-  });
+  let filter = { isDeleted: false };
+  if (req.query.name) filter.name = { $regex: req.query.name, $options: 'i' };
+  let data = await departmentModel.find(filter);
   res.send(data);
 });
 router.get('/:id', async function (req, res, next) {

@@ -4,9 +4,9 @@ let semesterModel = require('../schemas/semesters')
 const { checkLogin, checkRole } = require("../utils/authHandler");
 
 router.get('/', async function (req, res, next) {
-  let data = await semesterModel.find({
-    isDeleted: false
-  });
+  let filter = { isDeleted: false };
+  if (req.query.name) filter.name = { $regex: req.query.name, $options: 'i' };
+  let data = await semesterModel.find(filter);
   res.send(data);
 });
 router.get('/:id', async function (req, res, next) {

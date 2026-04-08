@@ -7,7 +7,12 @@ let mongoose = require('mongoose')
 let courseClassModel = require('../schemas/courseclasses')
 
 router.get("/", checkLogin, async function (req, res, next) {
-  let teachers = await teacherModel.find({ isDeleted: false }).populate('user').populate('department');
+  let filter = { isDeleted: false };
+  if (req.query.keyword) filter.$or = [
+    { fullName: { $regex: req.query.keyword, $options: 'i' } },
+    { email: { $regex: req.query.keyword, $options: 'i' } }
+  ];
+  let teachers = await teacherModel.find(filter).populate('user').populate('department');
   res.send(teachers);
 });
 router.get("/trash", checkLogin, checkRole("ADMIN"), async function (req, res, next) {

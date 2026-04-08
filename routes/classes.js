@@ -3,10 +3,31 @@ var router = express.Router();
 let classModel = require('../schemas/classes')
 const { checkLogin, checkRole } = require("../utils/authHandler");
 
+router.get('/trash', checkLogin, checkRole("ADMIN"), async function (req, res, next) {
+  let data = await classModel.find({ isDeleted: true }).populate('department');
+  res.send(data);
+});
+router.put('/:id/restore', checkLogin, checkRole("ADMIN"), async function (req, res) {
+  try {
+    let id = req.params.id;
+    let updatedItem = await classModel.findByIdAndUpdate(
+      id,
+      { isDeleted: false },
+      { new: true }
+    );
+    if (!updatedItem) {
+      return res.status(404).send({ message: "id not found" });
+    }
+    await updatedItem.populate('department');
+    res.send(updatedItem);
+  } catch (err) {
+    res.status(404).send({ message: err.message });
+  }
+});
 router.get('/', async function (req, res, next) {
-  let data = await classModel.find({
-    isDeleted: false
-  }).populate('department');
+  let filter = { isDeleted: false };
+  if (req.query.name) filter.name = { $regex: req.query.name, $options: 'i' };
+  let data = await classModel.find(filter).populate('department');
   res.send(data);
 });
 router.get('/:id', async function (req, res, next) {

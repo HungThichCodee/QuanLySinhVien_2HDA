@@ -4,9 +4,12 @@ let subjectModel = require('../schemas/subjects')
 const { checkLogin, checkRole } = require("../utils/authHandler");
 
 router.get('/', async function (req, res, next) {
-  let data = await subjectModel.find({
-    isDeleted: false
-  });
+  let filter = { isDeleted: false };
+  if (req.query.name) filter.$or = [
+    { name: { $regex: req.query.name, $options: 'i' } },
+    { subjectCode: { $regex: req.query.name, $options: 'i' } }
+  ];
+  let data = await subjectModel.find(filter);
   res.send(data);
 });
 router.get('/:id', async function (req, res, next) {
