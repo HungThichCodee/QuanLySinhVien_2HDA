@@ -9,10 +9,13 @@ let studentModel = require("../schemas/students");
 
 router.get("/", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
   let filter = { isDeleted: false };
-  if (req.query.keyword) filter.$or = [
-    { username: { $regex: req.query.keyword, $options: 'i' } },
-    { email: { $regex: req.query.keyword, $options: 'i' } }
-  ];
+  if (req.query.keyword) {
+    filter.$or = [
+      { username: { $regex: req.query.keyword, $options: 'i' } },
+      { email: { $regex: req.query.keyword, $options: 'i' } },
+      { fullName: { $regex: req.query.keyword, $options: 'i' } }
+    ];
+  }
   let users = await userModel.find(filter);
   res.send(users);
 });

@@ -134,7 +134,7 @@ router.get('/:userid', checkLogin, async function (req, res, next) {
                 from: user02
             }]
         }).sort({
-            createdAt: -1
+            createdAt: 1
         })
         res.send(messages)
     } catch (error) {
