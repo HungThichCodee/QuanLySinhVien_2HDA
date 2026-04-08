@@ -16,7 +16,7 @@ module.exports = {
             from: process.env.MAIL_FROM,
             to: to,
             subject: "reset password URL",
-            text: "click vao day de doi pass",
+            text: "click vào đây để đổi pass",
             html: "click vao <a href=" + url + ">day</a> de doi pass",
         });
 
