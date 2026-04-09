@@ -6,7 +6,8 @@ let excelJs = require('exceljs')
 let studentModel = require('../schemas/students')
 let teacherModel = require('../schemas/teachers')
 let userModel = require('../schemas/users')
-let subjectModel = require('../schemas/subjects')
+let classModel = require('../schemas/classes')
+let departmentModel = require('../schemas/departments')
 let mongoose = require('mongoose')
 
 router.post('/one_file', uploadImage.single('file'), function (req, res, next) {
@@ -30,7 +31,6 @@ router.get('/:filename', function (req, res, next) {
     res.sendFile(pathFile)
 })
 router.post('/excel', uploadExcel.single('file'), async function (req, res, next) {
-    let classModel = require('../schemas/classes')
     let workBook = new excelJs.Workbook();
     let pathFile = path.join(__dirname, '../uploads', req.file.filename)
     await workBook.xlsx.readFile(pathFile)
@@ -135,7 +135,6 @@ router.post('/excel', uploadExcel.single('file'), async function (req, res, next
     res.send(result)
 })
 router.post('/excel/teachers', uploadExcel.single('file'), async function (req, res, next) {
-    let departmentModel = require('../schemas/departments')
     let workBook = new excelJs.Workbook();
     let pathFile = path.join(__dirname, '../uploads', req.file.filename)
     await workBook.xlsx.readFile(pathFile)
