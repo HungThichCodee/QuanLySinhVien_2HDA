@@ -253,10 +253,11 @@ router.post('/excel/grades', uploadExcel.single('file'), async function (req, re
     let result = [];
     for (let index = 1; index <= worksheet.rowCount; index++) {
         const row = worksheet.getRow(index)
-        let studentCode = row.getCell(1).value;
-        let attendanceScore = row.getCell(2).value;
-        let midtermScore = row.getCell(3).value;
-        let finalScore = row.getCell(4).value;
+        let getVal = (v) => (v && typeof v === 'object' && v.result !== undefined) ? v.result : v;
+        let studentCode = getVal(row.getCell(1).value);
+        let attendanceScore = getVal(row.getCell(2).value);
+        let midtermScore = getVal(row.getCell(3).value);
+        let finalScore = getVal(row.getCell(4).value);
         if (!studentCode) continue;
         studentCode = String(studentCode).trim()
         let enrollment = null
@@ -276,9 +277,18 @@ router.post('/excel/grades', uploadExcel.single('file'), async function (req, re
                 result.push({ success: false, studentCode: studentCode, message: "khong tim thay grade" })
                 continue
             }
-            if (attendanceScore !== undefined && attendanceScore !== null && attendanceScore !== '') grade.attendanceScore = parseFloat(attendanceScore)
-            if (midtermScore !== undefined && midtermScore !== null && midtermScore !== '') grade.midtermScore = parseFloat(midtermScore)
-            if (finalScore !== undefined && finalScore !== null && finalScore !== '') grade.finalScore = parseFloat(finalScore)
+            let parseScore = (val) => {
+                if (val === undefined || val === null || val === '') return null;
+                let num = parseFloat(String(val).replace(',', '.'));
+                return isNaN(num) ? null : num;
+            };
+            let cc = parseScore(attendanceScore);
+            let gk = parseScore(midtermScore);
+            let ck = parseScore(finalScore);
+
+            if (cc !== null) grade.attendanceScore = cc;
+            if (gk !== null) grade.midtermScore = gk;
+            if (ck !== null) grade.finalScore = ck;
             if (grade.attendanceScore !== undefined && grade.midtermScore !== undefined && grade.finalScore !== undefined) {
                 grade.averageScore = Math.round((grade.attendanceScore * 0.1 + grade.midtermScore * 0.3 + grade.finalScore * 0.6) * 100) / 100
             }
