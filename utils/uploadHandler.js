@@ -1,7 +1,7 @@
 let multer = require('multer')
 let path = require('path')
 
-//luu o dau, luu ten la gi? file->req->save->xu ly
+
 let storageSetting = multer.diskStorage({//path->filename
     destination: function (req, file, cb) {
         cb(null, "uploads/")
