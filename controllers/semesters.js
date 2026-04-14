@@ -18,5 +18,23 @@ module.exports = {
         } catch (error) {
             return false
         }
+    },
+    FindAllSemesters: async function (filter) {
+        return await semesterModel.find(filter)
+    },
+    UpdateSemester: async function (id, body) {
+        return await semesterModel.findByIdAndUpdate(
+            id, body, { new: true }
+        )
+    },
+    SoftDeleteSemester: async function (id) {
+        let result = await semesterModel.findOne({
+            isDeleted: false,
+            _id: id
+        });
+        if (!result) return null
+        result.isDeleted = true
+        await result.save()
+        return result
     }
 }

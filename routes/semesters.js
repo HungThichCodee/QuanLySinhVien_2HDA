@@ -1,23 +1,19 @@
 var express = require('express');
 var router = express.Router();
-let semesterModel = require('../schemas/semesters')
+let semesterController = require('../controllers/semesters')
 const { checkLogin, checkRole } = require("../utils/authHandler");
 
 router.get('/', async function (req, res, next) {
   let filter = { isDeleted: false };
   if (req.query.name) filter.name = { $regex: req.query.name, $options: 'i' };
-  let data = await semesterModel.find(filter);
+  let data = await semesterController.FindAllSemesters(filter);
   res.send(data);
 });
 router.get('/:id', async function (req, res, next) {
   try {
-    let id = req.params.id;
-    let result = await semesterModel.find({
-      isDeleted: false,
-      _id: id
-    });
-    if (result.length) {
-      res.send(result[0])
+    let result = await semesterController.FindSemesterById(req.params.id);
+    if (result) {
+      res.send(result)
     } else {
       res.status(404).send({
         message: "ID NOT FOUND"
@@ -31,12 +27,9 @@ router.get('/:id', async function (req, res, next) {
 });
 router.post('/', checkLogin, checkRole("ADMIN"), async function (req, res) {
   try {
-    let newItem = new semesterModel({
-      name: req.body.name,
-      startDate: req.body.startDate,
-      endDate: req.body.endDate
-    })
-    await newItem.save()
+    let newItem = await semesterController.CreateASemester(
+      req.body.name, req.body.startDate, req.body.endDate
+    )
     res.send(newItem)
   } catch (error) {
     res.status(404).send({
@@ -46,11 +39,7 @@ router.post('/', checkLogin, checkRole("ADMIN"), async function (req, res) {
 })
 router.put('/:id', checkLogin, checkRole("ADMIN"), async function (req, res) {
   try {
-    let id = req.params.id;
-    let result = await semesterModel.findByIdAndUpdate(
-      id, req.body, {
-      new: true
-    })
+    let result = await semesterController.UpdateSemester(req.params.id, req.body)
     res.send(result)
   } catch (error) {
     res.status(404).send({
@@ -60,14 +49,8 @@ router.put('/:id', checkLogin, checkRole("ADMIN"), async function (req, res) {
 })
 router.delete('/:id', checkLogin, checkRole("ADMIN"), async function (req, res) {
   try {
-    let id = req.params.id;
-    let result = await semesterModel.findOne({
-      isDeleted: false,
-      _id: id
-    });
+    let result = await semesterController.SoftDeleteSemester(req.params.id)
     if (result) {
-      result.isDeleted = true
-      await result.save();
       res.send(result)
     } else {
       res.status(404).send({

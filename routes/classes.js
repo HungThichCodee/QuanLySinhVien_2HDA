@@ -1,25 +1,19 @@
 var express = require('express');
 var router = express.Router();
-let classModel = require('../schemas/classes')
+let classController = require('../controllers/classes')
 const { checkLogin, checkRole } = require("../utils/authHandler");
 
 router.get('/trash', checkLogin, checkRole("ADMIN"), async function (req, res, next) {
-  let data = await classModel.find({ isDeleted: true }).populate('department');
+  let data = await classController.FindTrashClasses();
   res.send(data);
 });
 router.put('/:id/restore', checkLogin, checkRole("ADMIN"), async function (req, res) {
   try {
-    let id = req.params.id;
-    let updatedItem = await classModel.findByIdAndUpdate(
-      id,
-      { isDeleted: false },
-      { new: true }
-    );
-    if (!updatedItem) {
+    let result = await classController.RestoreClass(req.params.id);
+    if (!result) {
       return res.status(404).send({ message: "id not found" });
     }
-    await updatedItem.populate('department');
-    res.send(updatedItem);
+    res.send(result);
   } catch (err) {
     res.status(404).send({ message: err.message });
   }
@@ -27,19 +21,14 @@ router.put('/:id/restore', checkLogin, checkRole("ADMIN"), async function (req, 
 router.get('/', async function (req, res, next) {
   let filter = { isDeleted: false };
   if (req.query.name) filter.name = { $regex: req.query.name, $options: 'i' };
-  let data = await classModel.find(filter).populate('department');
+  let data = await classController.FindAllClasses(filter);
   res.send(data);
 });
 router.get('/:id', async function (req, res, next) {
   try {
-    let id = req.params.id;
-    let result = await classModel.find({
-      isDeleted: false,
-      _id: id
-    });
-    if (result.length) {
-      await result[0].populate('department')
-      res.send(result[0])
+    let result = await classController.FindClassById(req.params.id);
+    if (result) {
+      res.send(result)
     } else {
       res.status(404).send({
         message: "ID NOT FOUND"
@@ -53,11 +42,9 @@ router.get('/:id', async function (req, res, next) {
 });
 router.post('/', checkLogin, checkRole("ADMIN"), async function (req, res) {
   try {
-    let newItem = new classModel({
-      name: req.body.name,
-      department: req.body.department
-    })
-    await newItem.save()
+    let newItem = await classController.CreateAClass(
+      req.body.name, req.body.department
+    )
     res.send(newItem)
   } catch (error) {
     res.status(404).send({
@@ -67,11 +54,7 @@ router.post('/', checkLogin, checkRole("ADMIN"), async function (req, res) {
 })
 router.put('/:id', checkLogin, checkRole("ADMIN"), async function (req, res) {
   try {
-    let id = req.params.id;
-    let result = await classModel.findByIdAndUpdate(
-      id, req.body, {
-      new: true
-    })
+    let result = await classController.UpdateClass(req.params.id, req.body)
     res.send(result)
   } catch (error) {
     res.status(404).send({
@@ -81,14 +64,8 @@ router.put('/:id', checkLogin, checkRole("ADMIN"), async function (req, res) {
 })
 router.delete('/:id', checkLogin, checkRole("ADMIN"), async function (req, res) {
   try {
-    let id = req.params.id;
-    let result = await classModel.findOne({
-      isDeleted: false,
-      _id: id
-    });
+    let result = await classController.SoftDeleteClass(req.params.id)
     if (result) {
-      result.isDeleted = true
-      await result.save();
       res.send(result)
     } else {
       res.status(404).send({

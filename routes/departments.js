@@ -1,60 +1,30 @@
 var express = require('express');
 var router = express.Router();
-let departmentModel = require('../schemas/departments')
+let departmentController = require('../controllers/departments')
 const { checkLogin, checkRole } = require("../utils/authHandler");
-let mongoose = require('mongoose')
-let classModel = require('../schemas/classes')
-let teacherModel = require('../schemas/teachers')
-let studentModel = require('../schemas/students')
 
 router.get('/trash', checkLogin, checkRole("ADMIN"), async function (req, res, next) {
-  let data = await departmentModel.find({ isDeleted: true });
+  let data = await departmentController.FindTrashDepartments();
   res.send(data);
 });
 router.put('/:id/restore', checkLogin, checkRole("ADMIN"), async function (req, res) {
-  let session = await mongoose.startSession();
-  session.startTransaction()
-  try {
-    let id = req.params.id;
-    let dept = await departmentModel.findOne({ isDeleted: true, _id: id });
-    if (!dept) {
-      await session.abortTransaction()
-      session.endSession()
-      return res.status(404).send({ message: "ID NOT FOUND" })
-    }
-    dept.isDeleted = false;
-    await dept.save({ session });
-    let classes = await classModel.find({ department: id, isDeleted: true });
-    let classIds = classes.map(function (c) { return c._id });
-    await classModel.updateMany({ department: id, isDeleted: true }, { isDeleted: false }, { session });
-    await teacherModel.updateMany({ department: id, isDeleted: true }, { isDeleted: false }, { session });
-    if (classIds.length > 0) {
-      await studentModel.updateMany({ class: { $in: classIds }, isDeleted: true }, { isDeleted: false }, { session });
-    }
-    await session.commitTransaction()
-    session.endSession()
-    res.send(dept)
-  } catch (error) {
-    await session.abortTransaction()
-    session.endSession()
-    res.status(404).send({ message: error.message })
+  let result = await departmentController.RestoreDepartment(req.params.id);
+  if (result.error) {
+    return res.status(result.status).send({ message: result.error })
   }
+  res.send(result.data)
 });
 router.get('/', async function (req, res, next) {
   let filter = { isDeleted: false };
   if (req.query.name) filter.name = { $regex: req.query.name, $options: 'i' };
-  let data = await departmentModel.find(filter);
+  let data = await departmentController.FindAllDepartments(filter);
   res.send(data);
 });
 router.get('/:id', async function (req, res, next) {
   try {
-    let id = req.params.id;
-    let result = await departmentModel.find({
-      isDeleted: false,
-      _id: id
-    });
-    if (result.length) {
-      res.send(result[0])
+    let result = await departmentController.FindDepartmentById(req.params.id);
+    if (result) {
+      res.send(result)
     } else {
       res.status(404).send({
         message: "ID NOT FOUND"
@@ -68,11 +38,9 @@ router.get('/:id', async function (req, res, next) {
 });
 router.post('/', checkLogin, checkRole("ADMIN"), async function (req, res) {
   try {
-    let newItem = new departmentModel({
-      name: req.body.name,
-      description: req.body.description
-    })
-    await newItem.save()
+    let newItem = await departmentController.CreateADepartment(
+      req.body.name, req.body.description
+    )
     res.send(newItem)
   } catch (error) {
     res.status(404).send({
@@ -82,11 +50,7 @@ router.post('/', checkLogin, checkRole("ADMIN"), async function (req, res) {
 })
 router.put('/:id', checkLogin, checkRole("ADMIN"), async function (req, res) {
   try {
-    let id = req.params.id;
-    let result = await departmentModel.findByIdAndUpdate(
-      id, req.body, {
-      new: true
-    })
+    let result = await departmentController.UpdateDepartment(req.params.id, req.body)
     res.send(result)
   } catch (error) {
     res.status(404).send({
@@ -95,45 +59,11 @@ router.put('/:id', checkLogin, checkRole("ADMIN"), async function (req, res) {
   }
 })
 router.delete('/:id', checkLogin, checkRole("ADMIN"), async function (req, res) {
-  let session = await mongoose.startSession();
-  session.startTransaction()
-  try {
-    let id = req.params.id;
-    let result = await departmentModel.findOne({
-      isDeleted: false,
-      _id: id
-    });
-    if (result) {
-      let hasTeachers = await teacherModel.findOne({ department: id, isDeleted: false })
-      let hasClasses = await classModel.findOne({ department: id, isDeleted: false })
-      if (hasTeachers || hasClasses) {
-        let classes = await classModel.find({ department: id, isDeleted: false })
-        let classIds = classes.map(function (c) { return c._id })
-        if (classIds.length > 0) {
-          await studentModel.updateMany({ class: { $in: classIds }, isDeleted: false }, { isDeleted: true }, { session })
-        }
-        await classModel.updateMany({ department: id }, { isDeleted: true }, { session })
-        await teacherModel.updateMany({ department: id }, { isDeleted: true }, { session })
-      }
-      result.isDeleted = true
-      await result.save({ session });
-      await session.commitTransaction()
-      session.endSession()
-      res.send(result)
-    } else {
-      await session.abortTransaction()
-      session.endSession()
-      res.status(404).send({
-        message: "ID NOT FOUND"
-      })
-    }
-  } catch (error) {
-    await session.abortTransaction()
-    session.endSession()
-    res.status(404).send({
-      message: error.message
-    })
+  let result = await departmentController.SoftDeleteDepartment(req.params.id);
+  if (result.error) {
+    return res.status(result.status).send({ message: result.error })
   }
+  res.send(result.data)
 })
 
 module.exports = router;

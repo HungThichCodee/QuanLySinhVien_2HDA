@@ -23,5 +23,36 @@ module.exports = {
             department: departmentId,
             isDeleted: false
         }).populate('department')
+    },
+    FindAllClasses: async function (filter) {
+        return await classModel.find(filter).populate('department')
+    },
+    FindTrashClasses: async function () {
+        return await classModel.find({ isDeleted: true }).populate('department')
+    },
+    RestoreClass: async function (id) {
+        let updatedItem = await classModel.findByIdAndUpdate(
+            id,
+            { isDeleted: false },
+            { new: true }
+        );
+        if (!updatedItem) return null
+        await updatedItem.populate('department')
+        return updatedItem
+    },
+    UpdateClass: async function (id, body) {
+        return await classModel.findByIdAndUpdate(
+            id, body, { new: true }
+        )
+    },
+    SoftDeleteClass: async function (id) {
+        let result = await classModel.findOne({
+            isDeleted: false,
+            _id: id
+        });
+        if (!result) return null
+        result.isDeleted = true
+        await result.save()
+        return result
     }
 }

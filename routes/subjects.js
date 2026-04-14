@@ -1,6 +1,6 @@
 var express = require('express');
 var router = express.Router();
-let subjectModel = require('../schemas/subjects')
+let subjectController = require('../controllers/subjects')
 const { checkLogin, checkRole } = require("../utils/authHandler");
 
 router.get('/', async function (req, res, next) {
@@ -9,18 +9,14 @@ router.get('/', async function (req, res, next) {
     { name: { $regex: req.query.name, $options: 'i' } },
     { subjectCode: { $regex: req.query.name, $options: 'i' } }
   ];
-  let data = await subjectModel.find(filter);
+  let data = await subjectController.FindAllSubjects(filter);
   res.send(data);
 });
 router.get('/:id', async function (req, res, next) {
   try {
-    let id = req.params.id;
-    let result = await subjectModel.find({
-      isDeleted: false,
-      _id: id
-    });
-    if (result.length) {
-      res.send(result[0])
+    let result = await subjectController.FindSubjectById(req.params.id);
+    if (result) {
+      res.send(result)
     } else {
       res.status(404).send({
         message: "ID NOT FOUND"
@@ -34,12 +30,9 @@ router.get('/:id', async function (req, res, next) {
 });
 router.post('/', checkLogin, checkRole("ADMIN"), async function (req, res) {
   try {
-    let newItem = new subjectModel({
-      name: req.body.name,
-      subjectCode: req.body.subjectCode,
-      credits: req.body.credits
-    })
-    await newItem.save()
+    let newItem = await subjectController.CreateASubject(
+      req.body.name, req.body.subjectCode, req.body.credits
+    )
     res.send(newItem)
   } catch (error) {
     res.status(404).send({
@@ -49,11 +42,7 @@ router.post('/', checkLogin, checkRole("ADMIN"), async function (req, res) {
 })
 router.put('/:id', checkLogin, checkRole("ADMIN"), async function (req, res) {
   try {
-    let id = req.params.id;
-    let result = await subjectModel.findByIdAndUpdate(
-      id, req.body, {
-      new: true
-    })
+    let result = await subjectController.UpdateSubject(req.params.id, req.body)
     res.send(result)
   } catch (error) {
     res.status(404).send({
@@ -63,14 +52,8 @@ router.put('/:id', checkLogin, checkRole("ADMIN"), async function (req, res) {
 })
 router.delete('/:id', checkLogin, checkRole("ADMIN"), async function (req, res) {
   try {
-    let id = req.params.id;
-    let result = await subjectModel.findOne({
-      isDeleted: false,
-      _id: id
-    });
+    let result = await subjectController.SoftDeleteSubject(req.params.id)
     if (result) {
-      result.isDeleted = true
-      await result.save();
       res.send(result)
     } else {
       res.status(404).send({

@@ -18,5 +18,23 @@ module.exports = {
         } catch (error) {
             return false
         }
+    },
+    FindAllSubjects: async function (filter) {
+        return await subjectModel.find(filter)
+    },
+    UpdateSubject: async function (id, body) {
+        return await subjectModel.findByIdAndUpdate(
+            id, body, { new: true }
+        )
+    },
+    SoftDeleteSubject: async function (id) {
+        let result = await subjectModel.findOne({
+            isDeleted: false,
+            _id: id
+        });
+        if (!result) return null
+        result.isDeleted = true
+        await result.save()
+        return result
     }
 }

@@ -1,11 +1,8 @@
 var express = require("express");
 var router = express.Router();
 let { validatedResult, CreateUserValidator, ModifyUserValidator } = require("../utils/validator")
-let userModel = require("../schemas/users");
 let userController = require("../controllers/users");
 const { checkLogin, checkRole } = require("../utils/authHandler");
-let teacherModel = require("../schemas/teachers");
-let studentModel = require("../schemas/students");
 
 router.get("/", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
   let filter = { isDeleted: false };
@@ -16,21 +13,16 @@ router.get("/", checkLogin, checkRole("ADMIN"), async function (req, res, next) 
       { fullName: { $regex: req.query.keyword, $options: 'i' } }
     ];
   }
-  let users = await userModel.find(filter);
+  let users = await userController.FindAllUsers(filter);
   res.send(users);
 });
 router.get("/trash", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
-  let users = await userModel.find({ isDeleted: true })
+  let users = await userController.FindTrashUsers()
   res.send(users);
 });
 router.put("/:id/restore", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
   try {
-    let id = req.params.id;
-    let updatedItem = await userModel.findByIdAndUpdate(
-      id,
-      { isDeleted: false },
-      { new: true }
-    );
+    let updatedItem = await userController.RestoreUser(req.params.id);
     if (!updatedItem) {
       return res.status(404).send({ message: "id not found" });
     }
@@ -41,37 +33,12 @@ router.put("/:id/restore", checkLogin, checkRole("ADMIN"), async function (req, 
 });
 router.get("/:id", async function (req, res, next) {
   try {
-    let user = await userModel.findOne({ _id: req.params.id, isDeleted: false });
-    if (!user) {
-      return res.status(404).send({ message: "id not found" });
+    let result = await userController.FindUserWithProfile(req.params.id);
+    if (result) {
+      res.send(result);
+    } else {
+      res.status(404).send({ message: "id not found" });
     }
-    let profileInfo = null;
-    try {
-      if (user.role === 'STUDENT') {
-        let student = await studentModel.findOne({ user: user._id, isDeleted: false }).populate('class');
-        if (student) {
-          profileInfo = {
-            fullName: student.fullName,
-            unitName: student.class ? student.class.name : null,
-            unitLabel: 'Lớp'
-          };
-        }
-      } else if (user.role === 'TEACHER') {
-        let teacher = await teacherModel.findOne({ user: user._id, isDeleted: false }).populate('department');
-        if (teacher) {
-          profileInfo = {
-            fullName: teacher.fullName,
-            unitName: teacher.department ? teacher.department.name : null,
-            unitLabel: 'Khoa'
-          };
-        }
-      }
-    } catch (profileErr) {
-      profileInfo = null;
-    }
-    let responseObj = user.toObject();
-    responseObj.profileInfo = profileInfo;
-    res.send(responseObj);
   } catch (error) {
     res.status(404).send({ message: "id not found" });
   }
@@ -89,8 +56,7 @@ router.post("/", checkLogin, checkRole("ADMIN"), CreateUserValidator, validatedR
 });
 router.put("/:id", checkLogin, checkRole("ADMIN"), ModifyUserValidator, validatedResult, async function (req, res, next) {
   try {
-    let id = req.params.id;
-    let updatedItem = await userModel.findByIdAndUpdate(id, req.body, { new: true });
+    let updatedItem = await userController.UpdateUser(req.params.id, req.body);
     if (!updatedItem) return res.status(404).send({ message: "id not found" });
     res.send(updatedItem);
   } catch (err) {
@@ -99,25 +65,11 @@ router.put("/:id", checkLogin, checkRole("ADMIN"), ModifyUserValidator, validate
 });
 router.delete("/:id", checkLogin, checkRole("ADMIN"), async function (req, res, next) {
   try {
-    let id = req.params.id;
-    let user = await userModel.findOne({ _id: id, isDeleted: false })
-    if (!user) {
-      return res.status(404).send({ message: "id not found" });
+    let result = await userController.SoftDeleteUser(req.params.id);
+    if (result.error) {
+      return res.status(result.status).send({ message: result.error });
     }
-    if (user.role === 'ADMIN') {
-      return res.status(400).send({ message: "Khong the xoa tai khoan ADMIN" })
-    }
-    let activeTeacher = await teacherModel.findOne({ user: id, isDeleted: false })
-    if (activeTeacher) {
-      return res.status(400).send({ message: "Khong the xoa. Tai khoan dang lien ket voi giao vien" })
-    }
-    let activeStudent = await studentModel.findOne({ user: id, isDeleted: false })
-    if (activeStudent) {
-      return res.status(400).send({ message: "Khong the xoa. Tai khoan dang lien ket voi sinh vien" })
-    }
-    user.isDeleted = true
-    await user.save()
-    res.send(user);
+    res.send(result.data);
   } catch (err) {
     res.status(400).send({ message: err.message });
   }
