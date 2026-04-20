@@ -1,4 +1,4 @@
-require('dotenv').config({ path: 'F:\\NNPTUD\\quan_ly_sinh_vien\\QuanLySinhVien_2HDA\\.env' })
+require('dotenv').config()
 var createError = require('http-errors');
 var express = require('express');
 var cookieParser = require('cookie-parser');
